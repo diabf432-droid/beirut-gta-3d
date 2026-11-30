@@ -159,6 +159,8 @@ export interface ColliderBox {
   maxZ: number;
   height: number;
   kind: 'building' | 'wall' | 'prop';
+  /** Scratch field used by the spatial hash to avoid visiting a box twice per query. */
+  _q?: number;
 }
 
 export interface MinimapEntity {

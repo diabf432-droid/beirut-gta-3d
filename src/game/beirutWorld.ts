@@ -1578,6 +1578,17 @@ export function buildBeirutWorld(
   palmTrunks.computeBoundingSphere();
   palmCrowns.computeBoundingSphere();
   scene.add(palmTrunks, palmCrowns);
+  // Palm trunks are solid: the player and cars collide with them.
+  for (const [px, pz] of palmPositions) {
+    colliders.push({
+      minX: px - 0.42,
+      maxX: px + 0.42,
+      minZ: pz - 0.42,
+      maxZ: pz + 0.42,
+      height: 3.4,
+      kind: 'prop',
+    });
+  }
 
   // Broadleaf Park & Avenue Trees (Sanayeh + Badaro + Sidewalk Boulevards)
   const { trunkGeo: blTrunkGeo, crownGeo: blCrownGeo } = buildBroadleafGeometries();
@@ -1632,6 +1643,16 @@ export function buildBeirutWorld(
   blTrunks.computeBoundingSphere();
   blCrowns.computeBoundingSphere();
   scene.add(blTrunks, blCrowns);
+  for (const [bx, bz] of broadleafPositions) {
+    colliders.push({
+      minX: bx - 0.5,
+      maxX: bx + 0.5,
+      minZ: bz - 0.5,
+      maxZ: bz + 0.5,
+      height: 3.8,
+      kind: 'prop',
+    });
+  }
 
   // Mountain Umbrella Pines & Cedar Groves (strictly clear of Mountain Roads & Helipads)
   const { trunkGeo: pineTrunkGeo, crownGeo: pineCrownGeo } = buildUmbrellaPineGeometries();
@@ -1664,6 +1685,16 @@ export function buildBeirutWorld(
     pineTrunks.computeBoundingSphere();
     pineTops.computeBoundingSphere();
     scene.add(pineTrunks, pineTops);
+    for (const [px, pz] of pinePositions) {
+      colliders.push({
+        minX: px - 0.55,
+        maxX: px + 0.55,
+        minZ: pz - 0.55,
+        maxZ: pz + 0.55,
+        height: 4.2,
+        kind: 'prop',
+      });
+    }
   }
 
   // Sculpted Mountain Limestone Outcrops & Boulders (adds rich natural mountain detail)
@@ -1698,6 +1729,16 @@ export function buildBeirutWorld(
     if (boulders.instanceColor) boulders.instanceColor.needsUpdate = true;
     boulders.computeBoundingSphere();
     scene.add(boulders);
+    for (const [rx, rz] of boulderSpots) {
+      colliders.push({
+        minX: rx - 2.1,
+        maxX: rx + 2.1,
+        minZ: rz - 1.8,
+        maxZ: rz + 1.8,
+        height: 1.9,
+        kind: 'prop',
+      });
+    }
   }
 
   // Park & Corniche Wooden Benches (Instanced & road-safe)
@@ -1733,6 +1774,16 @@ export function buildBeirutWorld(
   benches.instanceMatrix.needsUpdate = true;
   benches.computeBoundingSphere();
   scene.add(benches);
+  for (const [bx, bz] of benchSpots) {
+    colliders.push({
+      minX: bx - 1.0,
+      maxX: bx + 1.0,
+      minZ: bz - 0.45,
+      maxZ: bz + 0.45,
+      height: 0.95,
+      kind: 'prop',
+    });
+  }
 
   // Street Lamps (along curbs, verified road-clear)
   const rawLamps: [number, number][] = [];
@@ -1769,6 +1820,16 @@ export function buildBeirutWorld(
   lampPoles.computeBoundingSphere();
   lampBulbs.computeBoundingSphere();
   scene.add(lampPoles, lampBulbs);
+  for (const [lx, lz] of lampPositions) {
+    colliders.push({
+      minX: lx - 0.18,
+      maxX: lx + 0.18,
+      minZ: lz - 0.18,
+      maxZ: lz + 0.18,
+      height: 5.8,
+      kind: 'prop',
+    });
+  }
 
   // 13. Interactive Spot Beacons
   const spotBeacons = new Map<string, THREE.Mesh>();
