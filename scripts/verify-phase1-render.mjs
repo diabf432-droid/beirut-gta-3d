@@ -15,7 +15,10 @@ import { join } from 'node:path';
 
 const { chromium } = pw;
 const PORT = Number(process.env.VERIFY_PORT ?? 4175);
-const BASE = `http://127.0.0.1:${PORT}`;
+// Point VERIFY_BASE at a deployed URL to verify the live app instead of a
+// locally spawned preview server (no server is started in that case).
+const EXTERNAL_BASE = process.env.VERIFY_BASE;
+const BASE = EXTERNAL_BASE ?? `http://127.0.0.1:${PORT}`;
 
 const failures = [];
 const assert = (ok, message) => {
@@ -39,15 +42,16 @@ async function waitForServer(timeoutMs = 45000) {
   return false;
 }
 
-const server = spawn(
-  'npx',
-  ['vite', 'preview', '--port', String(PORT), '--host', '127.0.0.1'],
-  { stdio: 'ignore', detached: false },
-);
+const server = EXTERNAL_BASE
+  ? null
+  : spawn('npx', ['vite', 'preview', '--port', String(PORT), '--host', '127.0.0.1'], {
+      stdio: 'ignore',
+      detached: false,
+    });
 
 let browser;
 try {
-  assert(await waitForServer(), 'preview server responds');
+  assert(await waitForServer(), `app responds at ${BASE}`);
 
   browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
@@ -115,7 +119,7 @@ try {
   console.error(err);
 } finally {
   if (browser) await browser.close().catch(() => {});
-  server.kill('SIGTERM');
+  if (server) server.kill('SIGTERM');
 }
 
 if (failures.length) {
