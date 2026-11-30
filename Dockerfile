@@ -2,10 +2,11 @@ FROM node:26-alpine AS build
 RUN apk upgrade --no-cache
 WORKDIR /app
 COPY package*.json ./
-RUN npm install
+# package.json resolves cleanly only with legacy peer handling (vite 8 / esbuild peer range).
+RUN npm install --legacy-peer-deps
 COPY . .
 # The build needs dev dependencies; they are removed before the copy below.
-RUN npm run build && npm prune --omit=dev
+RUN npm run build && npm prune --omit=dev --legacy-peer-deps
 FROM node:26-alpine
 # The date keys the build cache so this layer installs today's OS fixes; AppJet keeps it current on deploy.
 RUN echo "os-refresh 2026-11-30" && apk upgrade --no-cache
