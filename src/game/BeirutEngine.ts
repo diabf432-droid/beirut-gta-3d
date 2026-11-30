@@ -4,6 +4,15 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createSkyEnvironment } from './skyEnv';
+import {
+  ColliderGrid,
+  moveCircle,
+  pointInOriented,
+  resolveCircleAgainstBoxes,
+  resolveCircleAgainstOriented,
+  STEP_HEIGHT,
+  supportHeightAt,
+} from './physics';
 import { gameAudio } from './audio';
 import { buildBeirutWorld, BeirutWorldAssets } from './beirutWorld';
 import {
@@ -220,6 +229,7 @@ export class BeirutEngine {
   private hemiLight: THREE.HemisphereLight;
   private textures: BeirutTexturePack;
   private world: BeirutWorldAssets;
+  private colliderGrid: ColliderGrid | null = null;
   private isSoftwareGl: boolean;
   private isMobileDevice: boolean;
   private postFxEnabled = false;
@@ -447,6 +457,7 @@ export class BeirutEngine {
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
     this.textures = createBeirutTextures(maxAniso);
     this.world = buildBeirutWorld(this.scene, this.textures, this.isSoftwareGl);
+    this.colliderGrid = new ColliderGrid(this.world.colliders);
     this.world.applyTimeOfDay(
       this.timeOfDay,
       this.scene,
@@ -1265,57 +1276,68 @@ export class BeirutEngine {
     gameAudio.playCarDoor();
   }
 
+  /** Solid collision for the on-foot player: world boxes plus vehicle bodies. */
   private resolveCharacterCollisions(radius: number) {
-    for (const box of this.world.colliders) {
-      if (this.playerY > box.height + 0.35) continue;
-      const closestX = Math.max(box.minX, Math.min(this.playerX, box.maxX));
-      const closestZ = Math.max(box.minZ, Math.min(this.playerZ, box.maxZ));
-      const dx = this.playerX - closestX;
-      const dz = this.playerZ - closestZ;
-      const d2 = dx * dx + dz * dz;
-      if (d2 < radius * radius) {
-        const d = Math.sqrt(d2) || 0.001;
-        const overlap = radius - d;
-        this.playerX += (dx / d) * overlap;
-        this.playerZ += (dz / d) * overlap;
-      }
+    if (this.colliderGrid) {
+      const res = resolveCircleAgainstBoxes(
+        this.playerX,
+        this.playerZ,
+        radius,
+        this.colliderGrid,
+        this.playerY,
+        STEP_HEIGHT,
+      );
+      this.playerX = res.x;
+      this.playerZ = res.z;
     }
 
-    // Prevent player on foot from walking through vehicles
+    // Cars and the helicopter are solid bodies the player cannot walk through.
     for (const v of this.vehicles) {
       if (v === this.activeVehicle) continue;
-      if (Math.abs(this.playerY - v.y) > 2.6) continue;
-      const minD = radius + (v.isHeli ? 1.85 : 1.15);
-      const dx = this.playerX - v.x;
-      const dz = this.playerZ - v.z;
-      const d2 = dx * dx + dz * dz;
-      if (d2 < minD * minD) {
-        const d = Math.sqrt(d2) || 0.001;
-        const overlap = minD - d;
-        this.playerX += (dx / d) * overlap;
-        this.playerZ += (dz / d) * overlap;
+      if (v.isHeli) {
+        if (Math.abs(this.playerY - v.y) > 3.4) continue;
+        const minD = radius + 1.85;
+        const dx = this.playerX - v.x;
+        const dz = this.playerZ - v.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < minD * minD) {
+          const d = Math.sqrt(d2) || 0.001;
+          const overlap = minD - d;
+          this.playerX += (dx / d) * overlap;
+          this.playerZ += (dz / d) * overlap;
+        }
+        continue;
+      }
+      if (Math.abs(this.playerY - v.y) > 2.4) continue;
+      const body = {
+        x: v.x,
+        z: v.z,
+        heading: v.heading,
+        halfLength: 2.15,
+        halfWidth: 0.98,
+      };
+      const res = resolveCircleAgainstOriented(this.playerX, this.playerZ, radius, body);
+      if (res.hit) {
+        this.playerX = res.x;
+        this.playerZ = res.z;
       }
     }
   }
 
   private resolveVehicleCollisions(v: VehicleEntity, radius: number): boolean {
-    let hit = false;
-    for (const box of this.world.colliders) {
-      if (v.isHeli && v.y > groundHeightAt(v.x, v.z) + box.height + 0.5) continue;
-      const closestX = Math.max(box.minX, Math.min(v.x, box.maxX));
-      const closestZ = Math.max(box.minZ, Math.min(v.z, box.maxZ));
-      const dx = v.x - closestX;
-      const dz = v.z - closestZ;
-      const d2 = dx * dx + dz * dz;
-      if (d2 < radius * radius) {
-        const d = Math.sqrt(d2) || 0.001;
-        const overlap = radius - d;
-        v.x += (dx / d) * overlap;
-        v.z += (dz / d) * overlap;
-        hit = true;
-      }
-    }
-    return hit;
+    if (!this.colliderGrid) return false;
+    const feetY = v.isHeli ? v.y - groundHeightAt(v.x, v.z) : 0;
+    const res = resolveCircleAgainstBoxes(
+      v.x,
+      v.z,
+      radius,
+      this.colliderGrid,
+      feetY,
+      v.isHeli ? 0.5 : 0,
+    );
+    v.x = res.x;
+    v.z = res.z;
+    return res.hit;
   }
 
   private loop = () => {
@@ -1678,7 +1700,8 @@ export class BeirutEngine {
       this.stamina = Math.min(100, this.stamina + dt * 16);
     }
 
-    this.playerSpeed = THREE.MathUtils.damp(this.playerSpeed, targetSpeed, 12, dt);
+    const accel = !this.isGrounded ? 4.5 : targetSpeed > this.playerSpeed ? 15 : 10;
+    this.playerSpeed = THREE.MathUtils.damp(this.playerSpeed, targetSpeed, accel, dt);
 
     if (isAiming) {
       // Face camera forward direction smoothly while aiming
@@ -1696,8 +1719,26 @@ export class BeirutEngine {
     }
 
     if (dirLen > 0.08) {
-      this.playerX += (worldDirX / dirLen) * this.playerSpeed * dt;
-      this.playerZ += (worldDirZ / dirLen) * this.playerSpeed * dt;
+      const stepX = (worldDirX / dirLen) * this.playerSpeed * dt;
+      const stepZ = (worldDirZ / dirLen) * this.playerSpeed * dt;
+      if (this.colliderGrid) {
+        // Substepped swept movement: a sprint can never tunnel through a thin wall.
+        const res = moveCircle(
+          this.playerX,
+          this.playerZ,
+          stepX,
+          stepZ,
+          0.48,
+          this.colliderGrid,
+          this.playerY,
+          STEP_HEIGHT,
+        );
+        this.playerX = res.x;
+        this.playerZ = res.z;
+      } else {
+        this.playerX += stepX;
+        this.playerZ += stepZ;
+      }
     }
 
     this.playerX = THREE.MathUtils.clamp(
@@ -1739,8 +1780,23 @@ export class BeirutEngine {
     }
     this.playerY += this.playerVy * dt;
 
-    const floorY = groundHeightAt(this.playerX, this.playerZ);
+    let floorY = groundHeightAt(this.playerX, this.playerZ);
+    if (this.colliderGrid) {
+      // Ground detection also considers steppable tops (kerbs, benches, low walls, car roofs).
+      const support = supportHeightAt(
+        this.playerX,
+        this.playerZ,
+        0.48,
+        this.colliderGrid,
+        this.playerY,
+        STEP_HEIGHT,
+      );
+      if (support > floorY) floorY = support;
+    }
     if (this.playerY <= floorY) {
+      if (!this.isGrounded && this.playerVy < -13) {
+        this.camShake = Math.max(this.camShake, Math.min(0.45, -this.playerVy * 0.018));
+      }
       this.playerY = floorY;
       this.playerVy = 0;
       this.isGrounded = true;
@@ -2555,34 +2611,50 @@ export class BeirutEngine {
       const probeDist = 8.5;
       const fwdProbeX = v.x + Math.sin(v.heading) * probeDist;
       const fwdProbeZ = v.z + Math.cos(v.heading) * probeDist;
-      let blockedAhead = false;
-      for (const box of this.world.colliders) {
-        if (
-          fwdProbeX >= box.minX - 1.5 &&
-          fwdProbeX <= box.maxX + 1.5 &&
-          fwdProbeZ >= box.minZ - 1.5 &&
-          fwdProbeZ <= box.maxZ + 1.5
-        ) {
-          blockedAhead = true;
-          break;
-        }
-      }
+      const grid = this.colliderGrid;
+      const blockedAhead = grid
+        ? grid.isBlocked(fwdProbeX - 1.5, fwdProbeX + 1.5, fwdProbeZ - 1.5, fwdProbeZ + 1.5, 0.4)
+        : false;
       if (blockedAhead) {
         const leftX = v.x + Math.sin(v.heading + 0.85) * 9.5;
         const leftZ = v.z + Math.cos(v.heading + 0.85) * 9.5;
         const rightX = v.x + Math.sin(v.heading - 0.85) * 9.5;
         const rightZ = v.z + Math.cos(v.heading - 0.85) * 9.5;
-        let leftClear = true;
-        let rightClear = true;
-        for (const box of this.world.colliders) {
-          if (leftX >= box.minX - 1.2 && leftX <= box.maxX + 1.2 && leftZ >= box.minZ - 1.2 && leftZ <= box.maxZ + 1.2) {
-            leftClear = false;
-          }
-          if (rightX >= box.minX - 1.2 && rightX <= box.maxX + 1.2 && rightZ >= box.minZ - 1.2 && rightZ <= box.maxZ + 1.2) {
-            rightClear = false;
-          }
-        }
+        const leftClear = grid
+          ? !grid.isBlocked(leftX - 1.2, leftX + 1.2, leftZ - 1.2, leftZ + 1.2, 0.4)
+          : true;
+        const rightClear = grid
+          ? !grid.isBlocked(rightX - 1.2, rightX + 1.2, rightZ - 1.2, rightZ + 1.2, 0.4)
+          : true;
         steerBias = leftClear && !rightClear ? 1.15 : rightClear && !leftClear ? -1.15 : 1.05;
+      }
+
+      // Traffic reacts to what is physically in front of it: player, pedestrians, cars.
+      const brakeReach = Math.min(12, 4.5 + v.speed * 0.5);
+      const aheadX = v.x + Math.sin(v.heading) * brakeReach;
+      const aheadZ = v.z + Math.cos(v.heading) * brakeReach;
+      if (Math.hypot(aheadX - this.playerX, aheadZ - this.playerZ) < 2.6) {
+        desiredSpeed = 0;
+      }
+      for (const ped of this.pedestrians) {
+        if (Math.hypot(aheadX - ped.x, aheadZ - ped.z) < 2.1) {
+          desiredSpeed = Math.min(desiredSpeed, 1.2);
+          break;
+        }
+      }
+      for (const other of this.vehicles) {
+        if (other === v || other.isHeli) continue;
+        const gap = pointInOriented(aheadX, aheadZ, {
+          x: other.x,
+          z: other.z,
+          heading: other.heading,
+          halfLength: 2.7,
+          halfWidth: 1.5,
+        });
+        if (gap) {
+          desiredSpeed = Math.min(desiredSpeed, Math.max(0, other.speed - 1.5));
+          break;
+        }
       }
 
       const desiredHeading = rawHeading + steerBias;
@@ -2596,7 +2668,8 @@ export class BeirutEngine {
       v.vz = Math.cos(v.heading) * v.speed;
       v.x += v.vx * dt;
       v.z += v.vz * dt;
-      this.resolveVehicleCollisions(v, 1.4);
+      const hitSolid = this.resolveVehicleCollisions(v, 1.4);
+      if (hitSolid) v.speed = Math.min(v.speed, 1.6);
       v.y = groundHeightAt(v.x, v.z);
 
       v.rig.group.position.set(v.x, v.y, v.z);
@@ -2650,22 +2723,77 @@ export class BeirutEngine {
         }
       }
 
+      // Obstacle avoidance: probe ahead, then steer around walls, trees and cars.
+      const pedGrid = this.colliderGrid;
+      if (pedGrid) {
+        const lookX = ped.x + Math.sin(ped.heading) * 2.4;
+        const lookZ = ped.z + Math.cos(ped.heading) * 2.4;
+        if (pedGrid.isBlocked(lookX - 0.55, lookX + 0.55, lookZ - 0.55, lookZ + 0.55, 0.3)) {
+          const leftX = ped.x + Math.sin(ped.heading + 1.0) * 2.4;
+          const leftZ = ped.z + Math.cos(ped.heading + 1.0) * 2.4;
+          const rightX = ped.x + Math.sin(ped.heading - 1.0) * 2.4;
+          const rightZ = ped.z + Math.cos(ped.heading - 1.0) * 2.4;
+          const leftClear = !pedGrid.isBlocked(
+            leftX - 0.45,
+            leftX + 0.45,
+            leftZ - 0.45,
+            leftZ + 0.45,
+            0.3,
+          );
+          const rightClear = !pedGrid.isBlocked(
+            rightX - 0.45,
+            rightX + 0.45,
+            rightZ - 0.45,
+            rightZ + 0.45,
+            0.3,
+          );
+          const turn = (leftClear && !rightClear ? 1 : rightClear && !leftClear ? -1 : 1) * 6 * dt;
+          ped.heading += turn;
+        }
+
+        // Sidestep the player instead of walking through them.
+        const dp = Math.hypot(ped.x - this.playerX, ped.z - this.playerZ);
+        if (dp < 1.7 && ped.scaredTimer <= 0) {
+          const awayX = ped.x - this.playerX;
+          const awayZ = ped.z - this.playerZ;
+          const ad = Math.hypot(awayX, awayZ) || 1;
+          ped.x += (awayX / ad) * 0.07;
+          ped.z += (awayZ / ad) * 0.07;
+        }
+      }
+
       const desiredH = Math.atan2(targetX - ped.x, targetZ - ped.z);
       let diff = desiredH - ped.heading;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       ped.heading += diff * (1 - Math.exp(-8 * dt));
 
-      ped.x = THREE.MathUtils.clamp(
-        ped.x + Math.sin(ped.heading) * spd * dt,
-        WORLD_BOUNDS.minX + 2,
-        WORLD_BOUNDS.maxX - 2,
-      );
-      ped.z = THREE.MathUtils.clamp(
-        ped.z + Math.cos(ped.heading) * spd * dt,
-        WORLD_BOUNDS.minZ + 2,
-        WORLD_BOUNDS.maxZ - 2,
-      );
+      if (pedGrid) {
+        const res = moveCircle(
+          ped.x,
+          ped.z,
+          Math.sin(ped.heading) * spd * dt,
+          Math.cos(ped.heading) * spd * dt,
+          0.35,
+          pedGrid,
+          groundHeightAt(ped.x, ped.z),
+          STEP_HEIGHT,
+        );
+        ped.x = THREE.MathUtils.clamp(res.x, WORLD_BOUNDS.minX + 2, WORLD_BOUNDS.maxX - 2);
+        ped.z = THREE.MathUtils.clamp(res.z, WORLD_BOUNDS.minZ + 2, WORLD_BOUNDS.maxZ - 2);
+        if (res.hit) ped.heading += 1.6 * dt;
+      } else {
+        ped.x = THREE.MathUtils.clamp(
+          ped.x + Math.sin(ped.heading) * spd * dt,
+          WORLD_BOUNDS.minX + 2,
+          WORLD_BOUNDS.maxX - 2,
+        );
+        ped.z = THREE.MathUtils.clamp(
+          ped.z + Math.cos(ped.heading) * spd * dt,
+          WORLD_BOUNDS.minZ + 2,
+          WORLD_BOUNDS.maxZ - 2,
+        );
+      }
       const py = groundHeightAt(ped.x, ped.z);
       ped.rig.group.position.set(ped.x, py, ped.z);
       ped.rig.group.rotation.y = ped.heading;
