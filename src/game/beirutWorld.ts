@@ -324,6 +324,11 @@ export function buildBeirutWorld(
     cityFloorGeo,
     new THREE.MeshStandardMaterial({
       map: textures.sidewalk,
+      normalMap: textures.sidewalkNormal,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap: textures.sidewalkRoughness,
+      aoMap: textures.sidewalkAO,
+      aoMapIntensity: 0.9,
       roughness: 0.85,
       metalness: 0.02,
       polygonOffset: true,
@@ -462,6 +467,9 @@ export function buildBeirutWorld(
   // 5. Paved Roads + Zebra Crosswalks + Animated Traffic Lights
   const roadMatBase = new THREE.MeshStandardMaterial({
     map: textures.asphalt,
+    normalMap: textures.asphaltNormal,
+    normalScale: new THREE.Vector2(0.75, 0.75),
+    roughnessMap: textures.asphaltRoughness,
     roughness: 0.78,
     metalness: 0.05,
     polygonOffset: true,
@@ -481,6 +489,19 @@ export function buildBeirutWorld(
     tex.repeat.set(1, Math.max(1, Math.round(len / 18)));
     const mat = roadMatBase.clone();
     mat.map = tex;
+    // Keep the detail maps tiled identically to the road's own albedo repeat.
+    if (mat.normalMap) {
+      const nrm = mat.normalMap.clone();
+      nrm.needsUpdate = true;
+      nrm.repeat.copy(tex.repeat);
+      mat.normalMap = nrm;
+    }
+    if (mat.roughnessMap) {
+      const rgh = mat.roughnessMap.clone();
+      rgh.needsUpdate = true;
+      rgh.repeat.copy(tex.repeat);
+      mat.roughnessMap = rgh;
+    }
 
     const steps = Math.abs(y2 - y1) > 0.5 ? 16 : 1;
     const roadGeo = new THREE.PlaneGeometry(seg.width, len, 1, steps);
@@ -513,6 +534,8 @@ export function buildBeirutWorld(
 
   const cwMat = new THREE.MeshStandardMaterial({
     map: textures.asphaltCrosswalk,
+    normalMap: textures.asphaltCrosswalkNormal,
+    normalScale: new THREE.Vector2(0.5, 0.5),
     roughness: 0.78,
     polygonOffset: true,
     polygonOffsetFactor: -3,
@@ -664,7 +687,13 @@ export function buildBeirutWorld(
     const cz = -22;
     const wallMat = new THREE.MeshStandardMaterial({ color: 0x2b2422, roughness: 0.72 });
     const trimMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.45 });
-    const floorMat = new THREE.MeshStandardMaterial({ map: textures.interiorTile, roughness: 0.6 });
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: textures.interiorTile,
+      normalMap: textures.interiorTileNormal,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      roughnessMap: textures.interiorTileRoughness,
+      roughness: 0.6,
+    });
     const glassMat = new THREE.MeshPhysicalMaterial({
       color: 0x93c5fd,
       transparent: true,
@@ -803,7 +832,13 @@ export function buildBeirutWorld(
     const cz = -82;
     const stoneMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.68 });
     const navyMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.45 });
-    const floorMat = new THREE.MeshStandardMaterial({ map: textures.interiorTile, roughness: 0.52 });
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: textures.interiorTile,
+      normalMap: textures.interiorTileNormal,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      roughnessMap: textures.interiorTileRoughness,
+      roughness: 0.52,
+    });
     const deskMat = new THREE.MeshStandardMaterial({ color: 0x7c5838, roughness: 0.58 });
     const monitorMat = new THREE.MeshStandardMaterial({
       color: 0x0f172a,
@@ -940,7 +975,12 @@ export function buildBeirutWorld(
     const park = new THREE.Group();
     const lawn = new THREE.Mesh(
       new THREE.BoxGeometry(52, 0.14, 52),
-      new THREE.MeshStandardMaterial({ map: textures.parkGrass, roughness: 0.92 }),
+      new THREE.MeshStandardMaterial({
+        map: textures.parkGrass,
+        normalMap: textures.parkGrassNormal,
+        normalScale: new THREE.Vector2(0.7, 0.7),
+        roughness: 0.92,
+      }),
     );
     lawn.position.y = 0.07;
     lawn.receiveShadow = true;
@@ -978,7 +1018,12 @@ export function buildBeirutWorld(
     const park = new THREE.Group();
     const lawn = new THREE.Mesh(
       new THREE.BoxGeometry(46, 0.15, 50),
-      new THREE.MeshStandardMaterial({ map: textures.parkGrass, roughness: 0.92 }),
+      new THREE.MeshStandardMaterial({
+        map: textures.parkGrass,
+        normalMap: textures.parkGrassNormal,
+        normalScale: new THREE.Vector2(0.7, 0.7),
+        roughness: 0.92,
+      }),
     );
     lawn.position.y = 0.08;
     lawn.receiveShadow = true;
@@ -1094,8 +1139,22 @@ export function buildBeirutWorld(
     emTex.needsUpdate = true;
     emTex.repeat.set(repX, repY);
 
+    // Phase 1: real window-frame relief so facades catch sunlight instead of
+    // reading as flat painted boxes.
+    const facadeNrmSrc = opts?.glassTower
+      ? textures.facadeGlassTowerNormal
+      : textures.facadeNormals[(opts?.facadeIdx ?? 0) % textures.facadeNormals.length];
+    const facadeNrm = facadeNrmSrc.clone();
+    facadeNrm.needsUpdate = true;
+    facadeNrm.repeat.set(repX, repY);
+
     const wallMat = new THREE.MeshStandardMaterial({
       map: fTex,
+      normalMap: facadeNrm,
+      normalScale: new THREE.Vector2(
+        opts?.glassTower ? 0.35 : 0.95,
+        opts?.glassTower ? 0.35 : 0.95,
+      ),
       emissive: 0xffd28a,
       emissiveMap: emTex,
       emissiveIntensity: 0,
@@ -1861,6 +1920,8 @@ export function buildBeirutWorld(
   // 17. City Parking Lots (Hamra West, Downtown East, Marina North, Verdun)
   const lotMat = new THREE.MeshStandardMaterial({
     map: textures.parkingLot,
+    normalMap: textures.parkingLotNormal,
+    normalScale: new THREE.Vector2(0.6, 0.6),
     roughness: 0.88,
   });
   const parkingLots: [number, number, number, number][] = [
