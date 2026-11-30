@@ -1,0 +1,6 @@
+{
+  "name": "Beirut Streets — شوارع بيروت",
+  "description": "A 3D single-player open-world action game set in modern Beirut, Lebanon featuring Hamra, Downtown, the Corniche, residential neighborhoods, and mountain roads.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1033 @@
+import React, { useState } from 'react';
+import {
+  Car,
+  Compass,
+  Crosshair,
+  Eye,
+  EyeOff,
+  Flag,
+  Gamepad2,
+  Lock,
+  Map as MapIcon,
+  MapPin,
+  Moon,
+  Pause,
+  RotateCcw,
+  ShieldAlert,
+  Star,
+  Sun,
+  Sunrise,
+  Sunset,
+  Volume2,
+  VolumeX,
+  Wrench,
+} from 'lucide-react';
+import { I18N } from '../game/i18n';
+import {
+  HudSnapshot,
+  Language,
+  MissionId,
+  VehicleType,
+  WeaponId,
+} from '../game/types';
+import { MISSIONS, VEHICLE_SPECS, WEAPON_SPECS } from '../game/worldData';
+import { Minimap } from './Minimap';
+
+interface GameHUDProps {
+  hud: HudSnapshot;
+  lang: Language;
+  showTouchControls: boolean;
+  garageOpen: boolean;
+  armoryOpen: boolean;
+  onSetGarageOpen: (open: boolean) => void;
+  onSetArmoryOpen: (open: boolean) => void;
+  onOpenMap: () => void;
+  onRepairVehicle: () => boolean;
+  onToggleLang: () => void;
+  onToggleMute: () => void;
+  onCycleTimeOfDay: () => void;
+  onToggleTouchControls: () => void;
+  onPauseToggle: () => void;
+  onRestart: () => void;
+  onResetSave: () => void;
+  onRespawnFromBusted: () => void;
+  onStartMission: (id: MissionId) => void;
+  onAbortMission: () => void;
+  onSelectVehicle: (type: VehicleType) => boolean;
+  onEquipWeapon: (id: WeaponId) => void;
+  onBuyOrEquipWeapon: (id: WeaponId) => boolean;
+  onBuyAmmo: (id: WeaponId) => boolean;
+}
+
+const WEAPON_ORDER: WeaponId[] = [
+  'unarmed',
+  'pistol',
+  'shotgun',
+  'smg',
+  'rifle',
+];
+
+const WeaponArtwork: React.FC<{ id: WeaponId }> = ({ id }) => {
+  if (id === 'pistol') {
+    return (
+      <svg viewBox="0 0 120 56" className="w-28 h-12 shrink-0" aria-hidden="true">
+        <rect x="26" y="14" width="62" height="11" rx="2" fill="#cbd5e1" />
+        <rect x="26" y="25" width="54" height="4" fill="#64748b" />
+        <rect x="88" y="16" width="6" height="6" rx="1" fill="#475569" />
+        <polygon points="30,29 44,29 38,50 23,50" fill="#334155" />
+        <path d="M44,29 L56,29 L56,37 L44,37" fill="none" stroke="#94a3b8" strokeWidth="2.5" />
+        <rect x="31" y="11" width="4" height="3" fill="#f59e0b" />
+        <rect x="81" y="11" width="3" height="3" fill="#f59e0b" />
+      </svg>
+    );
+  }
+  if (id === 'shotgun') {
+    return (
+      <svg viewBox="0 0 140 56" className="w-32 h-12 shrink-0" aria-hidden="true">
+        <polygon points="8,24 38,21 38,31 12,41 6,38" fill="#7c3f1d" />
+        <rect x="38" y="20" width="34" height="12" rx="2" fill="#334155" />
+        <rect x="72" y="20" width="60" height="5" rx="1" fill="#94a3b8" />
+        <rect x="72" y="26" width="48" height="4" rx="1" fill="#64748b" />
+        <rect x="82" y="25" width="22" height="7" rx="1.5" fill="#92400e" />
+        <circle cx="48" cy="26" r="2" fill="#f59e0b" />
+      </svg>
+    );
+  }
+  if (id === 'smg') {
+    return (
+      <svg viewBox="0 0 140 56" className="w-32 h-12 shrink-0" aria-hidden="true">
+        <rect x="14" y="20" width="16" height="5" fill="#475569" />
+        <rect x="12" y="18" width="4" height="15" rx="1" fill="#334155" />
+        <rect x="30" y="17" width="64" height="12" rx="2" fill="#1e293b" stroke="#64748b" strokeWidth="1.2" />
+        <rect x="46" y="12" width="16" height="5" rx="1" fill="#475569" />
+        <rect x="94" y="20" width="28" height="5" rx="1" fill="#94a3b8" />
+        <polygon points="42,29 53,29 49,47 38,47" fill="#334155" />
+        <polygon points="68,29 78,29 82,51 72,52" fill="#475569" />
+        <rect x="80" y="29" width="8" height="10" rx="1" fill="#0f172a" />
+      </svg>
+    );
+  }
+  if (id === 'rifle') {
+    return (
+      <svg viewBox="0 0 150 56" className="w-34 h-12 shrink-0" aria-hidden="true">
+        <polygon points="6,20 34,20 34,30 8,37" fill="#1e293b" />
+        <rect x="34" y="18" width="42" height="12" rx="1.5" fill="#334155" />
+        <rect x="46" y="11" width="22" height="6" rx="1" fill="#475569" />
+        <rect x="76" y="19" width="38" height="9" rx="1.5" fill="#1e293b" />
+        <rect x="114" y="21" width="28" height="4" fill="#cbd5e1" />
+        <polygon points="42,30 51,30 47,47 37,47" fill="#1e293b" />
+        <path d="M62,30 L72,30 L76,51 L65,52 Z" fill="#64748b" />
+        <rect x="111" y="14" width="3" height="6" fill="#f59e0b" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 120 56" className="w-24 h-12 shrink-0" aria-hidden="true">
+      <circle cx="60" cy="28" r="16" fill="#1e293b" stroke="#64748b" strokeWidth="2" />
+      <rect x="49" y="20" width="22" height="16" rx="5" fill="#cbd5e1" />
+      <line x1="54" y1="20" x2="54" y2="28" stroke="#475569" strokeWidth="1.5" />
+      <line x1="60" y1="20" x2="60" y2="28" stroke="#475569" strokeWidth="1.5" />
+      <line x1="66" y1="20" x2="66" y2="28" stroke="#475569" strokeWidth="1.5" />
+    </svg>
+  );
+};
+
+export const GameHUD: React.FC<GameHUDProps> = ({
+  hud,
+  lang,
+  showTouchControls,
+  garageOpen,
+  armoryOpen,
+  onSetGarageOpen,
+  onSetArmoryOpen,
+  onOpenMap,
+  onRepairVehicle,
+  onToggleLang,
+  onToggleMute,
+  onCycleTimeOfDay,
+  onToggleTouchControls,
+  onPauseToggle,
+  onRestart,
+  onResetSave,
+  onRespawnFromBusted,
+  onStartMission,
+  onAbortMission,
+  onSelectVehicle,
+  onEquipWeapon,
+  onBuyOrEquipWeapon,
+  onBuyAmmo,
+}) => {
+  const t = I18N[lang];
+  const [zenHud, setZenHud] = useState(false);
+  const [modalTab, setModalTab] = useState<
+    'missions' | 'armory' | 'garage' | 'controls'
+  >('missions');
+
+  const isPaused = hud.phase === 'paused';
+  const isBusted = hud.phase === 'busted';
+  const showModal = !isBusted && (isPaused || garageOpen || armoryOpen);
+  const activeTab = garageOpen && !isPaused
+    ? 'garage'
+    : armoryOpen && !isPaused
+      ? 'armory'
+      : modalTab;
+
+  const closeModal = () => {
+    if (garageOpen) onSetGarageOpen(false);
+    if (armoryOpen) onSetArmoryOpen(false);
+    if (isPaused) onPauseToggle();
+  };
+
+  const equippedInv = hud.weapons[hud.equippedWeapon];
+  const equippedSpec = WEAPON_SPECS[hud.equippedWeapon];
+  const vehHpPct =
+    hud.vehicleMaxHp > 0
+      ? Math.max(0, Math.min(100, Math.round((hud.vehicleHp / hud.vehicleMaxHp) * 100)))
+      : 100;
+
+  return (
+    <div
+      dir={lang === 'ar' ? 'rtl' : 'ltr'}
+      className="fixed inset-0 z-20 pointer-events-none select-none"
+    >
+      {/* Aiming Reticle */}
+      {!zenHud &&
+        !showModal &&
+        !isBusted &&
+        !hud.inVehicle &&
+        hud.aiming &&
+        hud.equippedWeapon !== 'unarmed' && (
+          <div className="fixed inset-0 flex items-center justify-center pointer-events-none">
+            <div className="relative w-7 h-7 flex items-center justify-center">
+              <div className="w-1.5 h-1.5 rounded-full bg-amber-300 shadow" />
+              <div className="absolute top-0 w-0.5 h-2 bg-white/85" />
+              <div className="absolute bottom-0 w-0.5 h-2 bg-white/85" />
+              <div className="absolute left-0 h-0.5 w-2 bg-white/85" />
+              <div className="absolute right-0 h-0.5 w-2 bg-white/85" />
+            </div>
+          </div>
+        )}
+
+      {/* Top Perimeter Bar */}
+      {!zenHud && (
+        <div className="flex items-start justify-between gap-2 p-3 sm:p-4">
+          {/* Cluster 1: Cash, Health, 5-Star Wanted, District */}
+          <div className="flex flex-col gap-1.5 pointer-events-none">
+            <div className="flex flex-wrap items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#0e151f]/90 border border-white/12 shadow-md">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-xs text-slate-400">{t.cashLabel}</span>
+                <span className="font-mono-num text-base sm:text-lg font-bold text-emerald-400 tabular-nums">
+                  ${hud.cash.toLocaleString()}
+                </span>
+              </div>
+
+              <span className="text-white/20">|</span>
+
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-slate-400">{t.healthLabel}</span>
+                <div className="w-16 sm:w-20 h-2 rounded-full bg-slate-800 overflow-hidden">
+                  <div
+                    className={`h-full transition-all duration-150 ${
+                      hud.health > 40 ? 'bg-amber-400' : 'bg-rose-500'
+                    }`}
+                    style={{ width: `${Math.max(0, Math.min(100, hud.health))}%` }}
+                  />
+                </div>
+              </div>
+
+              {hud.wantedLevel > 0 && (
+                <>
+                  <span className="text-white/20">|</span>
+                  <div className="flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        className={`w-4 h-4 ${
+                          star <= hud.wantedLevel
+                            ? hud.wantedEvading
+                              ? 'fill-amber-400 text-amber-300'
+                              : 'fill-rose-500 text-rose-400'
+                            : 'text-slate-700'
+                        }`}
+                      />
+                    ))}
+                    {hud.wantedEvading && (
+                      <span className="text-[11px] font-mono-num font-bold text-amber-300 ms-1">
+                        {t.evadingLabel} {hud.wantedCooldown}s
+                      </span>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* District & Stance/Vehicle Readout */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex items-center gap-2 px-3 py-1 rounded-lg bg-[#0e151f]/82 border border-white/10 w-fit text-xs text-slate-200">
+                <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span className="font-semibold">{t.districts[hud.district]}</span>
+                <span className="text-white/30">·</span>
+                <span className="text-slate-300">
+                  {hud.inVehicle && hud.vehicleType
+                    ? t.vehicles[hud.vehicleType].name
+                    : hud.crouching
+                      ? t.crouching
+                      : t.onFoot}
+                </span>
+              </div>
+
+              {hud.customPinX !== null && hud.customPinZ !== null && (
+                <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0e151f]/85 border border-cyan-400/40 text-xs font-mono-num font-bold text-cyan-300">
+                  <span>GPS</span>
+                  <span>
+                    {Math.round(
+                      Math.hypot(
+                        hud.customPinX - hud.playerX,
+                        hud.customPinZ - hud.playerZ,
+                      ),
+                    )}
+                    m
+                  </span>
+                </div>
+              )}
+
+              {hud.activeGangZone && (
+                <div
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold ${
+                    hud.gangHostile
+                      ? 'bg-rose-950/90 border-rose-400/60 text-rose-200'
+                      : 'bg-[#0e151f]/82 border-amber-400/35 text-amber-200'
+                  }`}
+                >
+                  <span>
+                    {t.gangTerritoryLabel}: {t.gangs[hud.activeGangZone]}
+                  </span>
+                  {hud.gangHostile && (
+                    <span className="text-rose-400 font-extrabold">
+                      · {t.gangHostileTag}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Cluster 2: Quick Action Buttons */}
+          <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 pointer-events-auto">
+            <button
+              type="button"
+              onClick={onOpenMap}
+              title={t.cityMapTitle}
+              className="h-10 px-2.5 sm:px-3 rounded-xl bg-[#0e151f]/90 hover:bg-[#182333] border border-cyan-400/35 text-cyan-300 flex items-center gap-1.5 text-xs font-bold cursor-pointer"
+            >
+              <MapIcon className="w-4 h-4" />
+              <span className="hidden sm:inline">{t.mapBtnLabel}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onCycleTimeOfDay}
+              title={t.timeOfDayLabels[hud.timeOfDay]}
+              className="h-10 px-2.5 sm:px-3 rounded-xl bg-[#0e151f]/90 hover:bg-[#182333] border border-white/15 text-amber-200 flex items-center gap-1.5 text-xs font-bold cursor-pointer"
+            >
+              {hud.timeOfDay === 'sunrise' ? (
+                <Sunrise className="w-4 h-4 text-amber-300" />
+              ) : hud.timeOfDay === 'day' ? (
+                <Sun className="w-4 h-4 text-amber-300" />
+              ) : hud.timeOfDay === 'sunset' ? (
+                <Sunset className="w-4 h-4 text-orange-400" />
+              ) : (
+                <Moon className="w-4 h-4 text-sky-300" />
+              )}
+              <span className="hidden md:inline">
+                {t.timeOfDayLabels[hud.timeOfDay]}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onSetGarageOpen(false);
+                setModalTab('armory');
+                onSetArmoryOpen(true);
+              }}
+              title={t.weaponShopTitle}
+              className="h-10 px-2.5 sm:px-3 rounded-xl bg-[#0e151f]/90 hover:bg-[#182333] border border-white/15 text-rose-300 flex items-center gap-1.5 text-xs font-bold cursor-pointer"
+            >
+              <Crosshair className="w-4 h-4" />
+              <span className="hidden md:inline">{t.weaponShopTitle}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onSetArmoryOpen(false);
+                setModalTab('garage');
+                onSetGarageOpen(true);
+              }}
+              title={t.garageTitle}
+              className="h-10 px-2.5 sm:px-3 rounded-xl bg-[#0e151f]/90 hover:bg-[#182333] border border-white/15 text-sky-300 flex items-center gap-1.5 text-xs font-bold cursor-pointer"
+            >
+              <Car className="w-4 h-4" />
+              <span className="hidden md:inline">{t.garageTitle}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleMute}
+              title={hud.muted ? t.unmuteAudio : t.muteAudio}
+              className="w-10 h-10 rounded-xl bg-[#0e151f]/90 hover:bg-[#182333] border border-white/15 text-slate-200 flex items-center justify-center cursor-pointer"
+            >
+              {hud.muted ? (
+                <VolumeX className="w-4 h-4 text-rose-400" />
+              ) : (
+                <Volume2 className="w-4 h-4 text-emerald-400" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleLang}
+              className="h-10 px-3 rounded-xl bg-[#0e151f]/90 hover:bg-[#182333] border border-white/15 text-amber-300 text-xs font-bold cursor-pointer"
+            >
+              {t.languageLabel}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setZenHud(true)}
+              title={t.hideHud}
+              className="w-10 h-10 rounded-xl bg-[#0e151f]/90 hover:bg-[#182333] border border-white/15 text-slate-300 flex items-center justify-center cursor-pointer"
+            >
+              <EyeOff className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onPauseToggle}
+              title={t.pause}
+              className="h-10 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+            >
+              <Pause className="w-4 h-4" />
+              <span className="hidden sm:inline">{t.pause}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Restore HUD Button in Zen Mode */}
+      {zenHud && (
+        <div className="p-3 flex justify-end pointer-events-auto">
+          <button
+            type="button"
+            onClick={() => setZenHud(false)}
+            className="h-9 px-3 rounded-lg bg-[#0e151f]/85 border border-white/15 text-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>{t.showHud}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Active Mission Objective Banner (Top-Center) */}
+      {!zenHud && hud.activeMission && (
+        <div className="mx-auto mt-1 max-w-md px-3 flex justify-center">
+          <div className="w-full px-4 py-2 rounded-xl bg-[#0e151f]/92 border border-amber-400/50 shadow-lg space-y-1.5">
+            <div className="flex items-center gap-3">
+              <Compass className="w-4 h-4 text-amber-400 shrink-0" />
+              <div className="flex-1 text-xs sm:text-sm font-semibold text-white">
+                {lang === 'ar' ? hud.missionObjectiveAr : hud.missionObjectiveEn}
+              </div>
+              <span className="text-xs text-slate-300 font-mono-num tabular-nums shrink-0">
+                {hud.missionStep + 1}/{hud.missionTotalSteps}
+              </span>
+              {hud.missionTimer > 0 && (
+                <span
+                  className={`font-mono-num text-sm font-bold tabular-nums shrink-0 ${
+                    hud.missionTimer <= 15 ? 'text-rose-400' : 'text-amber-300'
+                  }`}
+                >
+                  {hud.missionTimer}s
+                </span>
+              )}
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+              <div
+                className="h-full bg-amber-400 transition-all duration-200"
+                style={{
+                  width: `${Math.round(
+                    ((hud.missionStep + 0.25) /
+                      Math.max(1, hud.missionTotalSteps)) *
+                      100,
+                  )}%`,
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Toast Notification Banner */}
+      {(hud.notificationAr || hud.notificationEn) && (
+        <div className="mx-auto mt-2 max-w-md px-3 flex justify-center">
+          <div className="px-4 py-2 rounded-xl bg-emerald-950/95 border border-emerald-400/50 text-emerald-100 text-xs sm:text-sm font-bold shadow-lg text-center">
+            {lang === 'ar' ? hud.notificationAr : hud.notificationEn}
+          </div>
+        </div>
+      )}
+
+      {/* WebGL Context Lost Warning */}
+      {hud.webglLost && (
+        <div className="mx-auto mt-3 max-w-sm px-4 py-2 rounded-lg bg-rose-950/95 border border-rose-400/50 text-rose-100 text-xs text-center">
+          {t.webglLostMsg}
+        </div>
+      )}
+
+      {/* Contextual Action Prompt */}
+      {!zenHud && !showModal && !isBusted && (hud.nearVehicle || hud.nearSpot) && (
+        <div
+          className={`fixed inset-x-0 flex justify-center px-4 ${
+            showTouchControls ? 'bottom-48' : 'bottom-8'
+          }`}
+        >
+          {(!hud.inVehicle || hud.nearSpot?.kind === 'gas_station') && (
+            <div className="px-4 py-2 rounded-xl bg-[#0e151f]/92 border border-amber-400/45 text-amber-200 text-xs sm:text-sm font-bold shadow-md">
+              {hud.nearVehicle && !hud.inVehicle
+                ? t.enterCarPrompt
+                : hud.nearSpot?.kind === 'cafe'
+                  ? `${hud.nearSpot[lang === 'ar' ? 'nameAr' : 'nameEn']} · ${t.cafePrompt}`
+                  : hud.nearSpot?.kind === 'garage'
+                    ? `${hud.nearSpot[lang === 'ar' ? 'nameAr' : 'nameEn']} · ${t.garagePrompt}`
+                    : hud.nearSpot?.kind === 'weapon_shop'
+                      ? `${hud.nearSpot[lang === 'ar' ? 'nameAr' : 'nameEn']} · ${t.weaponShopPrompt}`
+                      : hud.nearSpot?.kind === 'police_station'
+                        ? `${hud.nearSpot[lang === 'ar' ? 'nameAr' : 'nameEn']} · ${t.policeStationPrompt}`
+                        : hud.nearSpot?.kind === 'gas_station'
+                          ? `${hud.nearSpot[lang === 'ar' ? 'nameAr' : 'nameEn']} · ${t.gasPrompt}`
+                          : `${hud.nearSpot?.[lang === 'ar' ? 'nameAr' : 'nameEn']} · ${t.missionPrompt}`}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Minimap & Speedometer/Damage Perimeter */}
+      {!zenHud && (
+        <div
+          dir="ltr"
+          className={`fixed z-20 flex items-end gap-3 pointer-events-none ${
+            showTouchControls
+              ? 'top-24 left-3 scale-75 origin-top-left'
+              : 'bottom-4 left-4'
+          }`}
+        >
+          <Minimap hud={hud} size={138} />
+
+          {hud.inVehicle && (
+            <div className="px-3.5 py-2 rounded-xl bg-[#0e151f]/90 border border-white/12 flex flex-col gap-1.5 shadow-md">
+              <div className="flex items-baseline gap-2">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="font-mono-num text-2xl font-bold text-amber-300 tabular-nums">
+                    {hud.speedKmh}
+                  </span>
+                  <span className="text-xs text-slate-300">{t.speedUnit}</span>
+                </div>
+                {hud.controlMode === 'heli' && (
+                  <div className="flex items-baseline gap-1 border-s border-white/15 ps-2">
+                    <span className="font-mono-num text-lg font-bold text-cyan-300 tabular-nums">
+                      {hud.altitudeM}
+                    </span>
+                    <span className="text-[11px] text-cyan-200">{t.altitudeUnit}</span>
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <Wrench className="w-3 h-3 text-slate-400" />
+                <div className="w-20 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div
+                    className={`h-full transition-all duration-150 ${
+                      vehHpPct > 45 ? 'bg-emerald-400' : 'bg-rose-500'
+                    }`}
+                    style={{ width: `${vehHpPct}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Equipped Weapon & Quick-Switch Bar (On Foot) */}
+      {!zenHud && !hud.inVehicle && !showModal && !isBusted && (
+        <div
+          className={`fixed z-20 flex flex-col gap-1.5 pointer-events-auto ${
+            showTouchControls ? 'top-20 right-3 items-end' : 'bottom-4 right-4 items-end'
+          }`}
+        >
+          <div className="px-3.5 py-2 rounded-xl bg-[#0e151f]/90 border border-white/12 shadow-md flex items-center gap-3">
+            <div className="text-xs font-bold text-white">
+              {t.weapons[hud.equippedWeapon].name}
+            </div>
+            {hud.equippedWeapon !== 'unarmed' && equippedSpec && equippedInv && (
+              <div className="font-mono-num text-xs font-bold tabular-nums text-amber-300">
+                {hud.reloading
+                  ? t.reloading
+                  : `${equippedInv.ammoInMag} / ${equippedInv.ammoReserve}`}
+              </div>
+            )}
+          </div>
+
+          {!showTouchControls && (
+            <div className="flex items-center gap-1">
+              {WEAPON_ORDER.map((wId, idx) => {
+                const owned = hud.weapons[wId]?.owned;
+                if (!owned) return null;
+                const active = hud.equippedWeapon === wId;
+                return (
+                  <button
+                    key={wId}
+                    type="button"
+                    onClick={() => onEquipWeapon(wId)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                      active
+                        ? 'bg-amber-400 text-slate-950 border-amber-200'
+                        : 'bg-[#0e151f]/85 text-slate-300 border-white/10 hover:text-white'
+                    }`}
+                  >
+                    {idx + 1}. {t.weapons[wId].name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Desktop Bottom-Right Exit Hint when driving */}
+      {!zenHud && !showTouchControls && hud.inVehicle && (
+        <div className="fixed bottom-4 right-4 px-3 py-1.5 rounded-lg bg-[#0e151f]/85 border border-white/10 text-xs text-slate-300">
+          {t.exitCarPrompt}
+        </div>
+      )}
+
+      {/* Busted / Hospitalized Overlay */}
+      {isBusted && (
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 pointer-events-auto">
+          <div className="w-full max-w-md rounded-2xl bg-[#101824] border border-rose-500/45 shadow-2xl p-6 text-center space-y-4">
+            <div className="mx-auto w-14 h-14 rounded-full bg-rose-500/20 border border-rose-400/50 flex items-center justify-center">
+              <ShieldAlert className="w-7 h-7 text-rose-400" />
+            </div>
+            <h2 className="font-display text-2xl font-black text-white">
+              {t.bustedTitle}
+            </h2>
+            <p className="text-sm text-slate-300 leading-relaxed">
+              {t.bustedDesc}
+            </p>
+            <button
+              type="button"
+              onClick={onRespawnFromBusted}
+              className="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm cursor-pointer"
+            >
+              {t.respawnBtn}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Pause / Missions / Armory / Garage Modal */}
+      {showModal && (
+        <div className="fixed inset-0 z-40 bg-black/75 flex items-center justify-center p-3 sm:p-4 pointer-events-auto">
+          <div className="w-full max-w-3xl max-h-[88vh] rounded-2xl bg-[#101824] border border-white/15 shadow-2xl flex flex-col overflow-hidden">
+            {/* Modal Header */}
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-white/10">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSetGarageOpen(false);
+                    onSetArmoryOpen(false);
+                    setModalTab('missions');
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+                    activeTab === 'missions'
+                      ? 'bg-amber-400 text-slate-950'
+                      : 'bg-slate-800/80 text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <Flag className="w-3.5 h-3.5" />
+                  <span>{t.missionsTitle}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSetGarageOpen(false);
+                    onSetArmoryOpen(true);
+                    setModalTab('armory');
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+                    activeTab === 'armory'
+                      ? 'bg-rose-400 text-slate-950'
+                      : 'bg-slate-800/80 text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <Crosshair className="w-3.5 h-3.5" />
+                  <span>{t.weaponShopTitle}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSetArmoryOpen(false);
+                    onSetGarageOpen(true);
+                    setModalTab('garage');
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+                    activeTab === 'garage'
+                      ? 'bg-sky-400 text-slate-950'
+                      : 'bg-slate-800/80 text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <Car className="w-3.5 h-3.5" />
+                  <span>{t.garageTitle}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSetGarageOpen(false);
+                    onSetArmoryOpen(false);
+                    setModalTab('controls');
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+                    activeTab === 'controls'
+                      ? 'bg-emerald-400 text-slate-950'
+                      : 'bg-slate-800/80 text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <Gamepad2 className="w-3.5 h-3.5" />
+                  <span>{t.controlsTitle}</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <span className="font-mono-num text-sm font-bold text-emerald-400">
+                  ${hud.cash.toLocaleString()}
+                </span>
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer"
+                >
+                  {isPaused ? t.resume : t.close}
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Content */}
+            <div className="p-4 sm:p-5 overflow-y-auto space-y-3">
+              {activeTab === 'missions' && (
+                <>
+                  {hud.activeMission && (
+                    <div className="flex items-center justify-between p-3.5 rounded-xl bg-amber-500/15 border border-amber-400/40">
+                      <span className="text-sm font-bold text-amber-200">
+                        {t.missions[hud.activeMission].title} ({t.activeTag})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={onAbortMission}
+                        className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"
+                      >
+                        {t.abortMission}
+                      </button>
+                    </div>
+                  )}
+
+                  {MISSIONS.map((m) => {
+                    const info = t.missions[m.id];
+                    const done = hud.completedMissions.includes(m.id);
+                    const isCurrent = hud.activeMission === m.id;
+                    const locked =
+                      hud.completedMissions.length < m.unlockAfterCompleted;
+                    return (
+                      <div
+                        key={m.id}
+                        className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                          locked
+                            ? 'bg-[#121a25] border-white/5 opacity-70'
+                            : 'bg-[#16202e] border-white/10'
+                        }`}
+                      >
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-white">
+                            <span className="px-2 py-0.5 rounded bg-slate-800 text-amber-300 text-[11px]">
+                              {t.missionCategories[m.category]}
+                            </span>
+                            <span>{info.title}</span>
+                            <span className="text-xs font-mono-num text-emerald-400">
+                              +${m.reward}
+                            </span>
+                            {done && (
+                              <span className="text-xs text-amber-300">
+                                · {t.completedTag}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-300 leading-relaxed">
+                            {locked ? t.unlockRequirement : info.brief}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={locked}
+                          onClick={() => {
+                            onSetGarageOpen(false);
+                            onSetArmoryOpen(false);
+                            onStartMission(m.id);
+                          }}
+                          className={`px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                            locked
+                              ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                              : isCurrent
+                                ? 'bg-amber-500 text-slate-950 cursor-pointer'
+                                : 'bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer'
+                          }`}
+                        >
+                          {locked && <Lock className="w-3.5 h-3.5" />}
+                          <span>
+                            {locked ? t.lockedMission : t.startMission}
+                          </span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+
+              {activeTab === 'armory' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {WEAPON_ORDER.map((wId) => {
+                    const spec = WEAPON_SPECS[wId];
+                    const inv = hud.weapons[wId];
+                    const info = t.weapons[wId];
+                    const owned = inv?.owned ?? false;
+                    const equipped = hud.equippedWeapon === wId;
+                    const canAffordWeapon = hud.cash >= spec.price;
+                    const canAffordAmmo = hud.cash >= spec.ammoPrice;
+
+                    return (
+                      <div
+                        key={wId}
+                        className={`p-4 rounded-xl border flex flex-col justify-between gap-3 ${
+                          equipped
+                            ? 'bg-[#1c2838] border-amber-400/50'
+                            : 'bg-[#16202e] border-white/10'
+                        }`}
+                      >
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-bold text-white">
+                              {info.name}
+                            </span>
+                            <span className="text-xs font-mono-num font-bold text-amber-300">
+                              {equipped
+                                ? t.equippedTag
+                                : owned
+                                  ? t.owned
+                                  : `$${spec.price}`}
+                            </span>
+                          </div>
+
+                          <div className="rounded-xl bg-[#0e151f] border border-white/10 px-3 py-2 flex items-center justify-between gap-3">
+                            <WeaponArtwork id={wId} />
+                            {wId !== 'unarmed' && (
+                              <div className="flex flex-col items-end text-[11px] font-mono-num text-slate-300 space-y-0.5">
+                                <span>
+                                  {t.damageLabel}: {spec.damage}
+                                  {spec.pellets > 1 ? `×${spec.pellets}` : ''}
+                                </span>
+                                <span>
+                                  {t.rangeLabel}: {spec.range}m
+                                </span>
+                                {owned && (
+                                  <span className="text-emerald-300 font-bold">
+                                    {t.ammoLabel}: {inv.ammoInMag}/{inv.ammoReserve}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+
+                          <p className="text-xs text-slate-300 leading-relaxed">
+                            {info.desc}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={!owned && !canAffordWeapon}
+                            onClick={() => onBuyOrEquipWeapon(wId)}
+                            className={`flex-1 py-2 rounded-lg text-xs font-bold ${
+                              equipped
+                                ? 'bg-emerald-500 text-slate-950 cursor-pointer'
+                                : owned
+                                  ? 'bg-sky-400 hover:bg-sky-300 text-slate-950 cursor-pointer'
+                                  : canAffordWeapon
+                                    ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer'
+                                    : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                            }`}
+                          >
+                            {equipped
+                              ? t.equippedTag
+                              : owned
+                                ? t.equipWeapon
+                                : `${t.buyWeapon} ($${spec.price})`}
+                          </button>
+
+                          {owned && wId !== 'unarmed' && (
+                            <button
+                              type="button"
+                              disabled={!canAffordAmmo}
+                              onClick={() => onBuyAmmo(wId)}
+                              className={`px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap ${
+                                canAffordAmmo
+                                  ? 'bg-slate-700 hover:bg-slate-600 text-amber-200 cursor-pointer'
+                                  : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                              }`}
+                            >
+                              +{spec.ammoPackSize} (${spec.ammoPrice})
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {activeTab === 'garage' && (
+                <div className="space-y-3">
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const ok = onRepairVehicle();
+                        if (ok) closeModal();
+                      }}
+                      className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 cursor-pointer shadow"
+                    >
+                      <Wrench className="w-3.5 h-3.5" />
+                      <span>{t.repairVehicleBtn}</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {(Object.keys(VEHICLE_SPECS) as VehicleType[]).map((vType) => {
+                      const spec = VEHICLE_SPECS[vType];
+                      const info = t.vehicles[vType];
+                      const owned = hud.unlockedVehicles.includes(vType);
+                      const canAfford = hud.cash >= spec.price;
+                      return (
+                        <div
+                          key={vType}
+                          className="p-4 rounded-xl bg-[#16202e] border border-white/10 flex flex-col justify-between gap-3"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-sm font-bold text-white">
+                                {info.name}
+                              </span>
+                              <span className="text-xs font-mono-num text-amber-300">
+                                {owned ? t.owned : `$${spec.price}`}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-300">{info.desc}</p>
+                            <div className="flex items-center gap-3 text-xs text-slate-400 font-mono-num pt-1">
+                              <span>
+                                {Math.round(spec.maxSpeed * 3.6)} {t.speedUnit}
+                              </span>
+                              <span>HP {spec.maxHp}</span>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            disabled={!owned && !canAfford}
+                            onClick={() => {
+                              const ok = onSelectVehicle(vType);
+                              if (ok) closeModal();
+                            }}
+                            className={`w-full py-2 rounded-lg text-xs font-bold ${
+                              owned
+                                ? 'bg-sky-400 hover:bg-sky-300 text-slate-950 cursor-pointer'
+                                : canAfford
+                                  ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer'
+                                  : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                            }`}
+                          >
+                            {owned ? t.spawnVehicle : t.unlockAndDrive}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'controls' && (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {t.controlsList.map((item) => (
+                      <div
+                        key={item.key}
+                        className="p-3 rounded-xl bg-[#16202e] border border-white/10 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <span className="text-slate-300">{item.action}</span>
+                        <span className="font-mono-num font-bold text-amber-300">
+                          {item.key}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-white/10">
+                    <button
+                      type="button"
+                      onClick={onToggleTouchControls}
+                      className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold cursor-pointer"
+                    >
+                      {showTouchControls ? t.touchModeOn : t.touchModeOff}
+                    </button>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={onRestart}
+                        className="px-3.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold cursor-pointer"
+                      >
+                        {t.restart}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onResetSave();
+                          closeModal();
+                        }}
+                        className="px-3.5 py-2 rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>{t.resetSave}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
