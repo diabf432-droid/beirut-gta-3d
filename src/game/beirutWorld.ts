@@ -324,6 +324,8 @@ export function buildBeirutWorld(
     cityFloorGeo,
     new THREE.MeshStandardMaterial({
       map: textures.sidewalk,
+      bumpMap: textures.stoneBump,
+      bumpScale: 0.12,
       roughness: 0.85,
       metalness: 0.02,
       polygonOffset: true,
@@ -462,6 +464,8 @@ export function buildBeirutWorld(
   // 5. Paved Roads + Zebra Crosswalks + Animated Traffic Lights
   const roadMatBase = new THREE.MeshStandardMaterial({
     map: textures.asphalt,
+    bumpMap: textures.asphaltBump,
+    bumpScale: 0.08,
     roughness: 0.78,
     metalness: 0.05,
     polygonOffset: true,
@@ -773,6 +777,24 @@ export function buildBeirutWorld(
       g.add(wMesh);
     });
 
+    // Illuminated Glass Display Pedestals inside Armory Lobby (Pistol & Rifle)
+    const pedestalBaseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.35 });
+    const pedSpots: [number, 'pistol' | 'rifle'][] = [
+      [-5.1, 'pistol'],
+      [5.1, 'rifle'],
+    ];
+    pedSpots.forEach(([px, wId]) => {
+      const pedBase = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.95, 1.3), pedestalBaseMat);
+      pedBase.position.set(px, 0.55, 0.9);
+      const pedGlass = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.78, 1.18), glassMat);
+      pedGlass.position.set(px, 1.42, 0.9);
+      const showcaseWeapon = createSingleWeaponMesh(wId);
+      showcaseWeapon.scale.setScalar(wId === 'pistol' ? 2.1 : 1.55);
+      showcaseWeapon.rotation.y = px < 0 ? Math.PI * 0.32 : -Math.PI * 0.32;
+      showcaseWeapon.position.set(px, 1.36, 0.9);
+      g.add(pedBase, pedGlass, showcaseWeapon);
+    });
+
     // Ammo crates stacked inside right wall
     const crateMat = new THREE.MeshStandardMaterial({ color: 0x3f4e32, roughness: 0.8 });
     for (let i = 0; i < 3; i++) {
@@ -784,7 +806,7 @@ export function buildBeirutWorld(
     g.position.set(cx, 0, cz);
     scene.add(g);
 
-    // Hollow colliders around walls & counter (leaving doorway z = -15 open!)
+    // Hollow colliders around walls, pedestals & counter (leaving doorway z = -15 open!)
     colliders.push(
       { minX: cx - 8.1, maxX: cx - 7.3, minZ: cz - 7.1, maxZ: cz + 7.1, height: 15, kind: 'wall' },
       { minX: cx + 7.3, maxX: cx + 8.1, minZ: cz - 7.1, maxZ: cz + 7.1, height: 15, kind: 'wall' },
@@ -792,6 +814,8 @@ export function buildBeirutWorld(
       { minX: cx - 8.1, maxX: cx - 2.6, minZ: cz + 6.3, maxZ: cz + 7.1, height: 15, kind: 'wall' },
       { minX: cx + 2.6, maxX: cx + 8.1, minZ: cz + 6.3, maxZ: cz + 7.1, height: 15, kind: 'wall' },
       { minX: cx - 3.6, maxX: cx + 3.6, minZ: cz - 3.2, maxZ: cz - 1.8, height: 1.3, kind: 'prop' },
+      { minX: cx - 5.8, maxX: cx - 4.4, minZ: cz + 0.2, maxZ: cz + 1.6, height: 1.8, kind: 'prop' },
+      { minX: cx + 4.4, maxX: cx + 5.8, minZ: cz + 0.2, maxZ: cz + 1.6, height: 1.8, kind: 'prop' },
     );
   };
   buildWalkableArmory();
@@ -1014,6 +1038,8 @@ export function buildBeirutWorld(
   // Raised 3D City Sidewalk Curbs along City Blocks
   const curbMat = new THREE.MeshStandardMaterial({
     map: textures.sidewalk,
+    bumpMap: textures.stoneBump,
+    bumpScale: 0.1,
     color: 0xd8cfc0,
     roughness: 0.84,
   });
@@ -1096,15 +1122,17 @@ export function buildBeirutWorld(
 
     const wallMat = new THREE.MeshStandardMaterial({
       map: fTex,
+      bumpMap: opts?.glassTower ? undefined : textures.stoneBump,
+      bumpScale: opts?.glassTower ? 0 : 0.14,
       emissive: 0xffd28a,
       emissiveMap: emTex,
       emissiveIntensity: 0,
-      roughness: opts?.glassTower ? 0.22 : 0.76,
-      metalness: opts?.glassTower ? 0.48 : 0.04,
+      roughness: opts?.glassTower ? 0.2 : 0.76,
+      metalness: opts?.glassTower ? 0.5 : 0.04,
     });
     windowMaterials.push(wallMat);
 
-    // Ground floor stone arcade podium & shopfront glass/doors
+    // Ground floor stone arcade podium & translucent reflective shopfront glass
     const podiumH = 3.8;
     const podium = new THREE.Mesh(
       new THREE.BoxGeometry(w + 0.55, podiumH, d + 0.55),
@@ -1114,24 +1142,51 @@ export function buildBeirutWorld(
     podium.receiveShadow = true;
     group.add(podium);
 
-    // Arched/framed entrance & ground shop windows
-    const doorMat = new THREE.MeshStandardMaterial({
-      color: 0x1e293b,
-      roughness: 0.2,
-      metalness: 0.45,
+    const shopInteriorMat = new THREE.MeshStandardMaterial({
+      color: 0x26211d,
+      emissive: 0xffcf82,
+      emissiveIntensity: 0.08,
+      roughness: 0.75,
     });
-    const door = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.8, 0.22), doorMat);
-    door.position.set(0, 1.4, d / 2 + 0.25);
-    group.add(door);
+    windowMaterials.push(shopInteriorMat);
+
+    const shopGlassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x9bd2f2,
+      roughness: 0.08,
+      metalness: 0.18,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
+      transparent: true,
+      opacity: 0.58,
+    });
+
+    // Framed glass entrance & stone lintel hood
+    const doorBackdrop = new THREE.Mesh(new THREE.BoxGeometry(2.65, 2.75, 0.12), shopInteriorMat);
+    doorBackdrop.position.set(0, 1.4, d / 2 + 0.21);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(2.55, 2.7, 0.12), shopGlassMat);
+    door.position.set(0, 1.4, d / 2 + 0.29);
+    const doorHood = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.26, 0.55), balconyMat);
+    doorHood.position.set(0, 2.92, d / 2 + 0.38);
+    group.add(doorBackdrop, door, doorHood);
 
     for (const sx of [-1, 1]) {
       if (w >= 16) {
-        const shopWin = new THREE.Mesh(
-          new THREE.BoxGeometry(w * 0.24, 2.1, 0.16),
-          doorMat,
+        const winBack = new THREE.Mesh(
+          new THREE.BoxGeometry(w * 0.24, 2.08, 0.1),
+          shopInteriorMat,
         );
-        shopWin.position.set(sx * (w * 0.31), 1.45, d / 2 + 0.26);
-        group.add(shopWin);
+        winBack.position.set(sx * (w * 0.31), 1.45, d / 2 + 0.21);
+        const shopWin = new THREE.Mesh(
+          new THREE.BoxGeometry(w * 0.24, 2.05, 0.1),
+          shopGlassMat,
+        );
+        shopWin.position.set(sx * (w * 0.31), 1.45, d / 2 + 0.29);
+        const sill = new THREE.Mesh(
+          new THREE.BoxGeometry(w * 0.26, 0.16, 0.32),
+          balconyMat,
+        );
+        sill.position.set(sx * (w * 0.31), 0.42, d / 2 + 0.32);
+        group.add(winBack, shopWin, sill);
       }
     }
 
@@ -1418,6 +1473,65 @@ export function buildBeirutWorld(
   buildGasStation(-122, -32);
   buildGasStation(108, 114);
 
+  // 11B. Beirut Street Billboards (Corniche, Downtown, Verdun)
+  const buildBillboard = (
+    x: number,
+    z: number,
+    rotY: number,
+    tex: THREE.CanvasTexture,
+  ) => {
+    const bb = new THREE.Group();
+    const steelMat = new THREE.MeshStandardMaterial({
+      color: 0x334155,
+      metalness: 0.72,
+      roughness: 0.32,
+    });
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 7.6, 10), steelMat);
+    post.position.y = 3.8;
+    post.castShadow = !isSoftwareGl;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(8.8, 4.4, 0.38), steelMat);
+    frame.position.y = 8.4;
+    frame.castShadow = !isSoftwareGl;
+    const boardMat = new THREE.MeshStandardMaterial({
+      map: tex,
+      emissive: 0xffffff,
+      emissiveMap: tex,
+      emissiveIntensity: 0.22,
+      roughness: 0.38,
+    });
+    windowMaterials.push(boardMat);
+    const frontFace = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 4.0), boardMat);
+    frontFace.position.set(0, 8.4, 0.21);
+    const backFace = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 4.0), boardMat);
+    backFace.position.set(0, 8.4, -0.21);
+    backFace.rotation.y = Math.PI;
+    bb.add(post, frame, frontFace, backFace);
+
+    // Top billboard spotlights
+    for (const lx of [-2.4, 2.4]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.7), steelMat);
+      arm.position.set(lx, 10.65, 0.45);
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.25), steelMat);
+      hood.position.set(lx, 10.62, 0.78);
+      bb.add(arm, hood);
+    }
+
+    bb.position.set(x, groundHeightAt(x, z), z);
+    bb.rotation.y = rotY;
+    scene.add(bb);
+    colliders.push({
+      minX: x - 0.55,
+      maxX: x + 0.55,
+      minZ: z - 0.55,
+      maxZ: z + 0.55,
+      height: 8,
+      kind: 'prop',
+    });
+  };
+  buildBillboard(-163, -85, Math.PI * 0.44, textures.billboardCedar);
+  buildBillboard(76, -135, -Math.PI * 0.26, textures.billboardMotors);
+  buildBillboard(-16, 254, Math.PI * 0.78, textures.billboardCoffee);
+
   // Café Outdoor Tables & Umbrellas
   const addCafePatio = (x: number, z: number) => {
     const patio = new THREE.Group();
@@ -1675,41 +1789,98 @@ export function buildBeirutWorld(
   benches.computeBoundingSphere();
   scene.add(benches);
 
-  // Street Lamps (along curbs, verified road-clear)
-  const rawLamps: [number, number][] = [];
+  // Street Lamps (cantilevered arms + night glow pools, verified road-clear)
+  const rawLamps: [number, number, number][] = [];
   for (let z = -305; z <= 305; z += 36) {
-    rawLamps.push([-132, z], [-9, z]);
+    rawLamps.push([-132, z, Math.PI], [-9, z, 0]);
   }
   for (let x = -110; x <= 105; x += 36) {
-    rawLamps.push([x, 29], [x, -110], [x, -234], [x, 250]);
+    rawLamps.push(
+      [x, 29, Math.PI / 2],
+      [x, -110, Math.PI / 2],
+      [x, -234, Math.PI / 2],
+      [x, 250, Math.PI / 2],
+    );
   }
   const lampPositions = rawLamps.filter(([lx, lz]) => isClearPropPosition(lx, lz, 1.0, 0.8));
-  const poleGeo = new THREE.CylinderGeometry(0.09, 0.14, 5.8, 6);
-  poleGeo.translate(0, 2.9, 0);
-  const poleMat = new THREE.MeshStandardMaterial({ color: 0x27303f, metalness: 0.6, roughness: 0.4 });
-  const bulbGeo = new THREE.SphereGeometry(0.3, 8, 8);
-  bulbGeo.translate(0, 5.9, 0);
+  const poleShaft = ensureNonIndexed(new THREE.CylinderGeometry(0.08, 0.14, 5.7, 6));
+  poleShaft.translate(0, 2.85, 0);
+  const poleArm = ensureNonIndexed(new THREE.BoxGeometry(1.45, 0.1, 0.1));
+  poleArm.rotateZ(0.12);
+  poleArm.translate(0.68, 5.66, 0);
+  const poleHead = ensureNonIndexed(new THREE.BoxGeometry(0.62, 0.14, 0.26));
+  poleHead.translate(1.36, 5.78, 0);
+  const poleGeo = mergeGeometries([poleShaft, poleArm, poleHead], false);
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x27303f, metalness: 0.65, roughness: 0.36 });
+
+  const bulbGeo = new THREE.BoxGeometry(0.5, 0.08, 0.2);
+  bulbGeo.translate(1.36, 5.68, 0);
   const lampBulbMat = new THREE.MeshStandardMaterial({
     color: 0xfff5d6,
     emissive: 0xffc864,
     emissiveIntensity: 0.7,
   });
+
+  const lampGlowGeo = new THREE.CircleGeometry(4.4, 14);
+  lampGlowGeo.rotateX(-Math.PI / 2);
+  lampGlowGeo.translate(1.36, 0.12, 0);
+  const lampGlowMat = new THREE.MeshBasicMaterial({
+    color: 0xffd28a,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+
   const lampPoles = new THREE.InstancedMesh(poleGeo, poleMat, lampPositions.length);
   const lampBulbs = new THREE.InstancedMesh(bulbGeo, lampBulbMat, lampPositions.length);
-  lampPositions.forEach(([lx, lz], idx) => {
+  const lampGlows = new THREE.InstancedMesh(lampGlowGeo, lampGlowMat, lampPositions.length);
+  lampPositions.forEach(([lx, lz, rot], idx) => {
     const ly = groundHeightAt(lx, lz);
     dummy.position.set(lx, ly, lz);
-    dummy.rotation.set(0, 0, 0);
+    dummy.rotation.set(0, rot, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
     lampPoles.setMatrixAt(idx, dummy.matrix);
     lampBulbs.setMatrixAt(idx, dummy.matrix);
+    lampGlows.setMatrixAt(idx, dummy.matrix);
   });
   lampPoles.instanceMatrix.needsUpdate = true;
   lampBulbs.instanceMatrix.needsUpdate = true;
+  lampGlows.instanceMatrix.needsUpdate = true;
   lampPoles.computeBoundingSphere();
   lampBulbs.computeBoundingSphere();
-  scene.add(lampPoles, lampBulbs);
+  lampGlows.computeBoundingSphere();
+  scene.add(lampPoles, lampBulbs, lampGlows);
+
+  // Sidewalk Steel Bollards along Hamra & Downtown Curbs
+  const rawBollards: [number, number][] = [];
+  for (let x = -64; x <= -12; x += 6.5) {
+    rawBollards.push([x, 12.2], [x, 27.8]);
+  }
+  for (let z = -168; z <= -130; z += 7.5) {
+    rawBollards.push([-8.5, z], [8.5, z]);
+  }
+  const bollardPositions = rawBollards.filter(([bx, bz]) => isClearPropPosition(bx, bz, 0.65, 0.7));
+  if (bollardPositions.length > 0) {
+    const bolShaft = ensureNonIndexed(new THREE.CylinderGeometry(0.08, 0.1, 0.78, 8));
+    bolShaft.translate(0, 0.39, 0);
+    const bolCap = ensureNonIndexed(new THREE.SphereGeometry(0.082, 8, 6));
+    bolCap.translate(0, 0.79, 0);
+    const bolGeo = mergeGeometries([bolShaft, bolCap], false);
+    const bolMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 });
+    const bollards = new THREE.InstancedMesh(bolGeo, bolMat, bollardPositions.length);
+    bollardPositions.forEach(([bx, bz], idx) => {
+      dummy.position.set(bx, groundHeightAt(bx, bz), bz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      bollards.setMatrixAt(idx, dummy.matrix);
+    });
+    bollards.instanceMatrix.needsUpdate = true;
+    bollards.computeBoundingSphere();
+    scene.add(bollards);
+  }
 
   // 13. Interactive Spot Beacons
   const spotBeacons = new Map<string, THREE.Mesh>();
@@ -1950,6 +2121,7 @@ export function buildBeirutWorld(
       hemiLight.groundColor.setHex(0x7c6858);
       hemiLight.intensity = 0.68;
       lampBulbMat.emissiveIntensity = 1.2;
+      lampGlowMat.opacity = 0.08;
       windowMaterials.forEach((m) => (m.emissiveIntensity = 0.2));
     } else if (mode === 'day') {
       skyUniforms.uTopColor.value.setHex(0x2869b0);
@@ -1966,6 +2138,7 @@ export function buildBeirutWorld(
       hemiLight.groundColor.setHex(0x9b876a);
       hemiLight.intensity = 0.72;
       lampBulbMat.emissiveIntensity = 0.4;
+      lampGlowMat.opacity = 0;
       windowMaterials.forEach((m) => (m.emissiveIntensity = 0));
     } else if (mode === 'sunset') {
       skyUniforms.uTopColor.value.setHex(0x3b2c68);
@@ -1982,6 +2155,7 @@ export function buildBeirutWorld(
       hemiLight.groundColor.setHex(0x523b45);
       hemiLight.intensity = 0.65;
       lampBulbMat.emissiveIntensity = 1.6;
+      lampGlowMat.opacity = 0.11;
       windowMaterials.forEach((m) => (m.emissiveIntensity = 0.35));
     } else {
       skyUniforms.uTopColor.value.setHex(0x060b16);
@@ -1998,6 +2172,7 @@ export function buildBeirutWorld(
       hemiLight.groundColor.setHex(0x1a1e26);
       hemiLight.intensity = 0.45;
       lampBulbMat.emissiveIntensity = 2.6;
+      lampGlowMat.opacity = 0.18;
       windowMaterials.forEach((m) => (m.emissiveIntensity = 0.95));
     }
   };

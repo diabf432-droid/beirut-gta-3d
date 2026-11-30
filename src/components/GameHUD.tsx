@@ -32,6 +32,7 @@ import {
 } from '../game/types';
 import { MISSIONS, VEHICLE_SPECS, WEAPON_SPECS } from '../game/worldData';
 import { Minimap } from './Minimap';
+import { Weapon3DPreview } from './Weapon3DPreview';
 
 interface GameHUDProps {
   hud: HudSnapshot;
@@ -66,71 +67,6 @@ const WEAPON_ORDER: WeaponId[] = [
   'smg',
   'rifle',
 ];
-
-const WeaponArtwork: React.FC<{ id: WeaponId }> = ({ id }) => {
-  if (id === 'pistol') {
-    return (
-      <svg viewBox="0 0 120 56" className="w-28 h-12 shrink-0" aria-hidden="true">
-        <rect x="26" y="14" width="62" height="11" rx="2" fill="#cbd5e1" />
-        <rect x="26" y="25" width="54" height="4" fill="#64748b" />
-        <rect x="88" y="16" width="6" height="6" rx="1" fill="#475569" />
-        <polygon points="30,29 44,29 38,50 23,50" fill="#334155" />
-        <path d="M44,29 L56,29 L56,37 L44,37" fill="none" stroke="#94a3b8" strokeWidth="2.5" />
-        <rect x="31" y="11" width="4" height="3" fill="#f59e0b" />
-        <rect x="81" y="11" width="3" height="3" fill="#f59e0b" />
-      </svg>
-    );
-  }
-  if (id === 'shotgun') {
-    return (
-      <svg viewBox="0 0 140 56" className="w-32 h-12 shrink-0" aria-hidden="true">
-        <polygon points="8,24 38,21 38,31 12,41 6,38" fill="#7c3f1d" />
-        <rect x="38" y="20" width="34" height="12" rx="2" fill="#334155" />
-        <rect x="72" y="20" width="60" height="5" rx="1" fill="#94a3b8" />
-        <rect x="72" y="26" width="48" height="4" rx="1" fill="#64748b" />
-        <rect x="82" y="25" width="22" height="7" rx="1.5" fill="#92400e" />
-        <circle cx="48" cy="26" r="2" fill="#f59e0b" />
-      </svg>
-    );
-  }
-  if (id === 'smg') {
-    return (
-      <svg viewBox="0 0 140 56" className="w-32 h-12 shrink-0" aria-hidden="true">
-        <rect x="14" y="20" width="16" height="5" fill="#475569" />
-        <rect x="12" y="18" width="4" height="15" rx="1" fill="#334155" />
-        <rect x="30" y="17" width="64" height="12" rx="2" fill="#1e293b" stroke="#64748b" strokeWidth="1.2" />
-        <rect x="46" y="12" width="16" height="5" rx="1" fill="#475569" />
-        <rect x="94" y="20" width="28" height="5" rx="1" fill="#94a3b8" />
-        <polygon points="42,29 53,29 49,47 38,47" fill="#334155" />
-        <polygon points="68,29 78,29 82,51 72,52" fill="#475569" />
-        <rect x="80" y="29" width="8" height="10" rx="1" fill="#0f172a" />
-      </svg>
-    );
-  }
-  if (id === 'rifle') {
-    return (
-      <svg viewBox="0 0 150 56" className="w-34 h-12 shrink-0" aria-hidden="true">
-        <polygon points="6,20 34,20 34,30 8,37" fill="#1e293b" />
-        <rect x="34" y="18" width="42" height="12" rx="1.5" fill="#334155" />
-        <rect x="46" y="11" width="22" height="6" rx="1" fill="#475569" />
-        <rect x="76" y="19" width="38" height="9" rx="1.5" fill="#1e293b" />
-        <rect x="114" y="21" width="28" height="4" fill="#cbd5e1" />
-        <polygon points="42,30 51,30 47,47 37,47" fill="#1e293b" />
-        <path d="M62,30 L72,30 L76,51 L65,52 Z" fill="#64748b" />
-        <rect x="111" y="14" width="3" height="6" fill="#f59e0b" />
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 120 56" className="w-24 h-12 shrink-0" aria-hidden="true">
-      <circle cx="60" cy="28" r="16" fill="#1e293b" stroke="#64748b" strokeWidth="2" />
-      <rect x="49" y="20" width="22" height="16" rx="5" fill="#cbd5e1" />
-      <line x1="54" y1="20" x2="54" y2="28" stroke="#475569" strokeWidth="1.5" />
-      <line x1="60" y1="20" x2="60" y2="28" stroke="#475569" strokeWidth="1.5" />
-      <line x1="66" y1="20" x2="66" y2="28" stroke="#475569" strokeWidth="1.5" />
-    </svg>
-  );
-};
 
 export const GameHUD: React.FC<GameHUDProps> = ({
   hud,
@@ -180,6 +116,12 @@ export const GameHUD: React.FC<GameHUDProps> = ({
 
   const equippedInv = hud.weapons[hud.equippedWeapon];
   const equippedSpec = WEAPON_SPECS[hud.equippedWeapon];
+  const cycleNextOwnedWeapon = () => {
+    const owned = WEAPON_ORDER.filter((w) => hud.weapons[w]?.owned);
+    if (owned.length <= 1) return;
+    const idx = owned.indexOf(hud.equippedWeapon);
+    onEquipWeapon(owned[(idx + 1) % owned.length]);
+  };
   const vehHpPct =
     hud.vehicleMaxHp > 0
       ? Math.max(0, Math.min(100, Math.round((hud.vehicleHp / hud.vehicleMaxHp) * 100)))
@@ -563,18 +505,43 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             showTouchControls ? 'top-20 right-3 items-end' : 'bottom-4 right-4 items-end'
           }`}
         >
-          <div className="px-3.5 py-2 rounded-xl bg-[#0e151f]/90 border border-white/12 shadow-md flex items-center gap-3">
-            <div className="text-xs font-bold text-white">
-              {t.weapons[hud.equippedWeapon].name}
+          <button
+            type="button"
+            onClick={cycleNextOwnedWeapon}
+            className="px-3 py-2 rounded-xl bg-[#0e151f]/90 hover:bg-[#182333] border border-white/15 shadow-md flex items-center gap-3 cursor-pointer text-start transition-colors"
+          >
+            <div className="w-16 h-9 rounded-lg bg-[#090e16] border border-white/10 flex items-center justify-center overflow-hidden shrink-0">
+              <Weapon3DPreview id={hud.equippedWeapon} className="w-16 h-9" />
             </div>
-            {hud.equippedWeapon !== 'unarmed' && equippedSpec && equippedInv && (
-              <div className="font-mono-num text-xs font-bold tabular-nums text-amber-300">
-                {hud.reloading
-                  ? t.reloading
-                  : `${equippedInv.ammoInMag} / ${equippedInv.ammoReserve}`}
+            <div className="flex flex-col gap-0.5">
+              <div className="text-xs font-bold text-white">
+                {t.weapons[hud.equippedWeapon].name}
               </div>
-            )}
-          </div>
+              {hud.equippedWeapon !== 'unarmed' && equippedSpec && equippedInv && (
+                <>
+                  <div className="font-mono-num text-xs font-bold tabular-nums text-amber-300">
+                    {hud.reloading
+                      ? t.reloading
+                      : `${equippedInv.ammoInMag} / ${equippedInv.ammoReserve}`}
+                  </div>
+                  <div className="w-24 h-1 rounded-full bg-slate-800 overflow-hidden">
+                    <div
+                      className={`h-full transition-all duration-150 ${
+                        hud.reloading ? 'bg-cyan-400' : 'bg-amber-400'
+                      }`}
+                      style={{
+                        width: hud.reloading
+                          ? '65%'
+                          : `${Math.round(
+                              (equippedInv.ammoInMag / Math.max(1, equippedSpec.magSize)) * 100,
+                            )}%`,
+                      }}
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+          </button>
 
           {!showTouchControls && (
             <div className="flex items-center gap-1">
@@ -838,16 +805,16 @@ export const GameHUD: React.FC<GameHUDProps> = ({
                             </span>
                           </div>
 
-                          <div className="rounded-xl bg-[#0e151f] border border-white/10 px-3 py-2 flex items-center justify-between gap-3">
-                            <WeaponArtwork id={wId} />
+                          <div className="rounded-xl bg-[#0b111b] border border-white/10 px-3 py-2 flex items-center justify-between gap-3">
+                            <Weapon3DPreview id={wId} className="w-32 h-16" />
                             {wId !== 'unarmed' && (
-                              <div className="flex flex-col items-end text-[11px] font-mono-num text-slate-300 space-y-0.5">
+                              <div className="flex flex-col items-end text-[11px] font-mono-num tabular-nums text-slate-300 space-y-0.5">
                                 <span>
                                   {t.damageLabel}: {spec.damage}
                                   {spec.pellets > 1 ? `×${spec.pellets}` : ''}
                                 </span>
                                 <span>
-                                  {t.rangeLabel}: {spec.range}m
+                                  {t.rangeLabel}: {spec.range}m · {spec.magSize}
                                 </span>
                                 {owned && (
                                   <span className="text-emerald-300 font-bold">

@@ -35,6 +35,11 @@ export interface BeirutTexturePack {
   facades: THREE.CanvasTexture[];
   facadeGlassTower: THREE.CanvasTexture;
   facadeWindowEmissive: THREE.CanvasTexture;
+  stoneBump: THREE.CanvasTexture;
+  asphaltBump: THREE.CanvasTexture;
+  billboardCedar: THREE.CanvasTexture;
+  billboardMotors: THREE.CanvasTexture;
+  billboardCoffee: THREE.CanvasTexture;
   contactShadow: THREE.CanvasTexture;
   lebanesePlate: THREE.CanvasTexture;
   taxiPlate: THREE.CanvasTexture;
@@ -278,6 +283,117 @@ export function createBeirutTextures(maxAniso: number): BeirutTexturePack {
     ),
   );
 
+  // Linear-space procedural bump maps for Lebanese masonry & road aggregate
+  const stoneBump = track(
+    makeCanvasTexture(
+      256,
+      256,
+      (ctx, w, h) => {
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 2800; i++) {
+          const v = 105 + Math.floor(Math.random() * 55);
+          ctx.fillStyle = `rgb(${v},${v},${v})`;
+          ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+        }
+        ctx.strokeStyle = '#383838';
+        ctx.lineWidth = 2;
+        for (let y = 0; y < h; y += 32) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+          const off = ((y / 32) % 2) * 32;
+          for (let x = off; x < w; x += 64) {
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x, y + 32);
+            ctx.stroke();
+          }
+        }
+      },
+      { repeatX: 2, repeatY: 2, anisotropy: maxAniso, srgb: false },
+    ),
+  );
+
+  const asphaltBump = track(
+    makeCanvasTexture(
+      256,
+      256,
+      (ctx, w, h) => {
+        ctx.fillStyle = '#787878';
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 6500; i++) {
+          const v = 70 + Math.floor(Math.random() * 115);
+          ctx.fillStyle = `rgb(${v},${v},${v})`;
+          ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+        }
+      },
+      { repeatX: 2, repeatY: 2, anisotropy: maxAniso, srgb: false },
+    ),
+  );
+
+  const makeBillboard = (
+    topHex: string,
+    botHex: string,
+    accentHex: string,
+    headline: string,
+    subline: string,
+  ) =>
+    track(
+      makeCanvasTexture(
+        512,
+        256,
+        (ctx, w, h) => {
+          const g = ctx.createLinearGradient(0, 0, w, h);
+          g.addColorStop(0, topHex);
+          g.addColorStop(1, botHex);
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.fillStyle = accentHex;
+          ctx.fillRect(0, 0, w, 12);
+          ctx.fillRect(0, h - 12, w, 12);
+
+          ctx.fillStyle = 'rgba(255,255,255,0.08)';
+          ctx.beginPath();
+          ctx.arc(w * 0.85, h * 0.5, 110, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.textAlign = 'center';
+          ctx.font = 'bold 46px Cairo, sans-serif';
+          ctx.fillText(headline, w / 2, 118);
+          ctx.fillStyle = accentHex;
+          ctx.font = 'bold 24px Chakra Petch, sans-serif';
+          ctx.fillText(subline, w / 2, 174);
+        },
+        { anisotropy: maxAniso },
+      ),
+    );
+
+  const billboardCedar = makeBillboard(
+    '#0f3d2e',
+    '#0a192f',
+    '#fbbf24',
+    'أرز لبنان · جبل وبحر',
+    'CEDAR RIDGE & CORNICHE · BEIRUT',
+  );
+  const billboardMotors = makeBillboard(
+    '#450a0a',
+    '#18181b',
+    '#f59e0b',
+    'سوبركار بيروت · فردان',
+    'FERRARI · LAMBORGHINI · PORSCHE',
+  );
+  const billboardCoffee = makeBillboard(
+    '#422006',
+    '#1c1917',
+    '#fde68a',
+    'قهوة بيروت الأصلية',
+    'HAMRA ROASTERY · SINCE 1968',
+  );
+
   const contactShadow = track(
     makeCanvasTexture(128, 128, (ctx, w, h) => {
       const grad = ctx.createRadialGradient(
@@ -458,6 +574,11 @@ export function createBeirutTextures(maxAniso: number): BeirutTexturePack {
     facades,
     facadeGlassTower,
     facadeWindowEmissive,
+    stoneBump,
+    asphaltBump,
+    billboardCedar,
+    billboardMotors,
+    billboardCoffee,
     contactShadow,
     lebanesePlate,
     taxiPlate,

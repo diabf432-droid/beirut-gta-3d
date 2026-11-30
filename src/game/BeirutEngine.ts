@@ -248,6 +248,7 @@ export class BeirutEngine {
   private fireCooldown = 0;
   private reloadTimer = 0;
   private muzzleFlashTimer = 0;
+  private weaponRecoil = 0;
 
   // Camera state
   private camYaw = 0.25;
@@ -526,8 +527,17 @@ export class BeirutEngine {
         : mode === 'sunset' || mode === 'sunrise'
           ? 1.8
           : 1.1;
+    const beamOpacity =
+      mode === 'night'
+        ? 0.22
+        : mode === 'sunset' || mode === 'sunrise'
+          ? 0.1
+          : 0;
     this.vehicles.forEach((v) => {
       v.rig.headLightMat.emissiveIntensity = hlIntensity;
+      if (v.rig.headLightBeamMat) {
+        v.rig.headLightBeamMat.opacity = beamOpacity;
+      }
     });
     this.saveProgress();
     this.pushHud();
@@ -694,7 +704,19 @@ export class BeirutEngine {
     rig.group.position.set(x, y, z);
     rig.group.rotation.y = heading;
     rig.headLightMat.emissiveIntensity =
-      this.timeOfDay === 'night' ? 2.8 : this.timeOfDay === 'sunset' ? 1.8 : 1.1;
+      this.timeOfDay === 'night'
+        ? 2.8
+        : this.timeOfDay === 'sunset' || this.timeOfDay === 'sunrise'
+          ? 1.8
+          : 1.1;
+    if (rig.headLightBeamMat) {
+      rig.headLightBeamMat.opacity =
+        this.timeOfDay === 'night'
+          ? 0.22
+          : this.timeOfDay === 'sunset' || this.timeOfDay === 'sunrise'
+            ? 0.1
+            : 0;
+    }
     this.scene.add(rig.group);
 
     const spec = VEHICLE_SPECS[type];
@@ -1720,6 +1742,7 @@ export class BeirutEngine {
       gameAudio.playFootstep(isSprinting);
     }
 
+    this.weaponRecoil = Math.max(0, this.weaponRecoil - dt * 8);
     this.playerRig.group.position.set(this.playerX, this.playerY, this.playerZ);
     this.playerRig.group.rotation.y = this.playerHeading;
     animateCharacterRig(this.playerRig, this.playerSpeed, this.isGrounded, this.elapsed, {
@@ -1727,6 +1750,7 @@ export class BeirutEngine {
       aiming: isAiming || this.fireCooldown > 0.02,
       reloading: this.reloadTimer > 0,
       equippedWeapon: this.equippedWeapon,
+      recoilKick: this.weaponRecoil,
     });
   }
 
@@ -1798,6 +1822,7 @@ export class BeirutEngine {
     if (wId !== 'unarmed') {
       this.playerRig.muzzleFlash.visible = true;
       this.muzzleFlashTimer = 0.055;
+      this.weaponRecoil = wId === 'shotgun' ? 1.0 : wId === 'rifle' ? 0.55 : 0.4;
       this.camShake = Math.max(this.camShake, wId === 'shotgun' ? 0.18 : 0.07);
       const nearPoliceHq =
         Math.hypot(this.playerX - 34, this.playerZ - (-82)) < 22;
@@ -2146,17 +2171,33 @@ export class BeirutEngine {
       if (other === v) continue;
       const dx = v.x - other.x;
       const dz = v.z - other.z;
-      const minD = 2.6;
+      const minD = other.isHeli ? 3.2 : 2.75;
       const d2 = dx * dx + dz * dz;
       if (d2 < minD * minD && d2 > 0.0001) {
         const d = Math.sqrt(d2);
-        const push = (minD - d) * 0.65;
-        v.x += (dx / d) * push;
-        v.z += (dz / d) * push;
-        other.x -= (dx / d) * push * 0.5;
-        other.z -= (dz / d) * push * 0.5;
+        const nx = dx / d;
+        const nz = dz / d;
+        const overlap = minD - d;
+        v.x += nx * overlap * 0.55;
+        v.z += nz * overlap * 0.55;
+        other.x -= nx * overlap * 0.45;
+        other.z -= nz * overlap * 0.45;
+
+        // Impulse transfer along collision normal for realistic momentum deflection
+        const rvx = v.vx - other.vx;
+        const rvz = v.vz - other.vz;
+        const relNormal = rvx * nx + rvz * nz;
+        if (relNormal < 0) {
+          const impulse = -relNormal * 0.72;
+          v.vx += nx * impulse * 0.45;
+          v.vz += nz * impulse * 0.45;
+          other.vx -= nx * impulse * 0.75;
+          other.vz -= nz * impulse * 0.75;
+          other.speed = Math.hypot(other.vx, other.vz);
+        }
+
         if (v.speed > 8) {
-          this.onVehicleCrash(v, v.speed * 0.8);
+          this.onVehicleCrash(v, v.speed * 0.65);
           if (other.isPolice) {
             this.raiseWanted(Math.max(2, this.wantedLevel));
           } else if (v.speed > 17) {
