@@ -2810,13 +2810,19 @@ export class BeirutEngine {
 
     this.camera.lookAt(_camTarget);
 
-    this.sunLight.position.set(
-      this.playerX - 60,
-      this.playerY + 95,
-      this.playerZ + 55,
-    );
-    this.sunLight.target.position.set(this.playerX, this.playerY, this.playerZ);
+    // Phase 1: snap the sun to whole shadow-map texels so shadows stay
+    // attached to the player without shimmering as he moves.
+    const shadowCam = this.sunLight.shadow.camera;
+    const texelSize =
+      (shadowCam.right - shadowCam.left) /
+      Math.max(1, this.sunLight.shadow.mapSize.width);
+    const snapX = Math.round(this.playerX / texelSize) * texelSize;
+    const snapZ = Math.round(this.playerZ / texelSize) * texelSize;
+
+    this.sunLight.position.set(snapX - 60, this.playerY + 95, snapZ + 55);
+    this.sunLight.target.position.set(snapX, this.playerY, snapZ);
     this.sunLight.target.updateMatrixWorld();
+  }
 
   private pushHud() {
     const nearVeh = !this.activeVehicle
