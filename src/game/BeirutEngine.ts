@@ -1,5 +1,9 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { createSkyEnvironment } from './skyEnv';
 import { gameAudio } from './audio';
 import { buildBeirutWorld, BeirutWorldAssets } from './beirutWorld';
 import {
@@ -217,6 +221,10 @@ export class BeirutEngine {
   private textures: BeirutTexturePack;
   private world: BeirutWorldAssets;
   private isSoftwareGl: boolean;
+  private isMobileDevice: boolean;
+  private postFxEnabled = false;
+  private postFx: EffectComposer | null = null;
+  private envRT: THREE.WebGLRenderTarget | null = null;
 
   private phase: GamePhase = 'title';
   private timeOfDay: TimeOfDay = 'day';
@@ -360,7 +368,17 @@ export class BeirutEngine {
       }
     })();
 
-    this.renderer = new THREE.WebGLRenderer({
+    // Phase 1: post-processing is opt-out on touch-first devices and software
+    // rasterisers, where the extra full-screen passes would cost more frames
+    // than they add polish.
+    this.isMobileDevice = (() => {
+      try {
+        return window.matchMedia('(pointer: coarse)').matches;
+      } catch {
+        return false;
+      }
+    })();
+    this.postFxEnabled = !this.isSoftwareGl && !this.isMobileDevice;
       antialias: !this.isSoftwareGl,
       powerPreference: 'high-performance',
     });
@@ -388,9 +406,8 @@ export class BeirutEngine {
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.FogExp2(0xcfe2f0, 0.0022);
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    pmrem.dispose();
+    // Environment lighting is baked from the actual sky after the world is
+    // built (see refreshSkyEnvironment), so the old indoor studio probe is gone.
 
     this.camera = new THREE.PerspectiveCamera(
       58,
@@ -407,7 +424,9 @@ export class BeirutEngine {
     this.sunLight.castShadow = !this.isSoftwareGl;
     this.sunLight.shadow.mapSize.width = 2048;
     this.sunLight.shadow.mapSize.height = 2048;
-    const d = 76;
+    // Tighter cascade: same texel budget spread over a smaller area means
+    // noticeably crisper contact shadows on streets and vehicles.
+    const d = 62;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
@@ -432,6 +451,10 @@ export class BeirutEngine {
       this.sunLight,
       this.hemiLight,
     );
+
+    // Phase 1: sky-derived outdoor IBL + optional post-processing chain.
+    this.refreshSkyEnvironment();
+    this.setupPostFx();
 
     // Player Character (Tarek)
     this.playerRig = createCharacterModel(this.textures, {
@@ -520,6 +543,8 @@ export class BeirutEngine {
   public setTimeOfDay(mode: TimeOfDay) {
     this.timeOfDay = mode;
     this.world.applyTimeOfDay(mode, this.scene, this.sunLight, this.hemiLight);
+    // Re-bake the sky probe so reflections and ambient tint match the new sky.
+    this.refreshSkyEnvironment();
     const hlIntensity =
       mode === 'night'
         ? 2.8
@@ -1300,7 +1325,11 @@ export class BeirutEngine {
     const dt = Math.min(rawDt, 0.05);
 
     this.stepSimulation(dt);
-    this.renderer.render(this.scene, this.camera);
+    if (this.postFx) {
+      this.postFx.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
 
     if (this.isSoftwareGl) {
       this.afterDraw(this.loop);
@@ -2788,7 +2817,6 @@ export class BeirutEngine {
     );
     this.sunLight.target.position.set(this.playerX, this.playerY, this.playerZ);
     this.sunLight.target.updateMatrixWorld();
-  }
 
   private pushHud() {
     const nearVeh = !this.activeVehicle
@@ -2955,6 +2983,51 @@ export class BeirutEngine {
       muted: gameAudio.isMuted(),
       webglLost: this.webglLost,
     });
+  }
+
+  /**
+   * Phase 1: bake the current sky into a PMREM probe so glass, car paint and
+   * metal reflect the real sky instead of an indoor studio room.
+   */
+  private refreshSkyEnvironment() {
+    const u = this.world.skyUniforms;
+    const rt = createSkyEnvironment(this.renderer, {
+      top: u.uTopColor.value,
+      horizon: u.uHorizonColor.value,
+      sun: u.uSunColor.value,
+      sunDir: u.uSunDir.value,
+      night: u.uNightFactor.value,
+    });
+    this.scene.environment = rt.texture;
+    this.scene.environmentIntensity = 0.85;
+    this.envRT?.dispose();
+    this.envRT = rt;
+  }
+
+  /**
+   * Phase 1: lightweight post chain (bloom + tone-mapped output over an MSAA
+   * target). Disabled entirely on software GL and touch-first devices.
+   */
+  private setupPostFx() {
+    if (!this.postFxEnabled) return;
+    const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    const target = new THREE.WebGLRenderTarget(size.x, size.y, {
+      type: THREE.HalfFloatType,
+      samples: 4,
+    });
+    const composer = new EffectComposer(this.renderer, target);
+    composer.addPass(new RenderPass(this.scene, this.camera));
+    // Subtle bloom: only genuine highlights (sun glints, headlights, lit
+    // windows at night) exceed the threshold, so daytime stays crisp.
+    composer.addPass(
+      new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.22, 0.45, 0.86),
+    );
+    composer.addPass(new OutputPass());
+    composer.setSize(
+      Math.max(1, this.container.clientWidth),
+      Math.max(1, this.container.clientHeight),
+    );
+    this.postFx = composer;
   }
 
   private handleResize = () => {
