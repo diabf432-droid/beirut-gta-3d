@@ -9,7 +9,9 @@
  * Exits non-zero on any failure so it can be used as a regression check.
  */
 import pw from '/opt/appjet/browser/node_modules/playwright/index.js';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const { chromium } = pw;
 const PORT = Number(process.env.VERIFY_PORT ?? 4175);
@@ -80,35 +82,22 @@ try {
   assert(!!view, 'game canvas is mounted');
   assert(!!view && view.width > 0 && view.height > 0, 'canvas has a renderable size');
 
-  // Sample the drawn frame: a blank/unlit buffer has near-zero variance.
-  const stats = await page.evaluate(() => {
-    const canvas = document.querySelector('canvas');
-    if (!canvas) return null;
-    const sample = document.createElement('canvas');
-    sample.width = 320;
-    sample.height = 180;
-    const ctx = sample.getContext('2d');
-    if (!ctx) return null;
-    ctx.drawImage(canvas, 0, 0, sample.width, sample.height);
-    const data = ctx.getImageData(0, 0, sample.width, sample.height).data;
-    let sum = 0;
-    let sumSq = 0;
-    let count = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      const v = (data[i] + data[i + 1] + data[i + 2]) / 3;
-      sum += v;
-      sumSq += v * v;
-      count += 1;
-    }
-    const mean = sum / count;
-    return { mean, stdDev: Math.sqrt(sumSq / count - mean * mean) };
-  });
+  // Capture the canvas element itself. Reading a WebGL canvas through
+  // drawImage() returns an empty buffer unless preserveDrawingBuffer is set,
+  // so measure the composited element screenshot instead.
+  const shotPath = join(tmpdir(), 'phase1-canvas.png');
+  await page.locator('canvas').screenshot({ path: shotPath });
+  const stat = (fmt) =>
+    Number(execFileSync('convert', [shotPath, '-format', `%[fx:${fmt}]`, 'info:']).toString().trim());
+  const stats = { mean: stat('mean'), stdDev: stat('standard_deviation') };
 
-  assert(!!stats, 'frame buffer could be sampled');
+  assert(!!stats && Number.isFinite(stats.mean), 'frame buffer could be sampled');
   if (stats) {
-    console.log(`      mean=${stats.mean.toFixed(2)} stdDev=${stats.stdDev.toFixed(2)}`);
-    assert(stats.mean > 3, 'scene is not rendering pure black');
-    assert(stats.stdDev > 4, 'scene has visible detail (non-blank frame)');
+    console.log(
+      `      mean=${stats.mean.toFixed(3)} stdDev=${stats.stdDev.toFixed(3)} (${shotPath})`,
+    );
+    assert(stats.mean > 0.01, 'scene is not rendering pure black');
+    assert(stats.stdDev > 0.02, 'scene has visible detail (non-blank frame)');
   }
 
   const shaderErrors = consoleErrors.filter((e) =>
