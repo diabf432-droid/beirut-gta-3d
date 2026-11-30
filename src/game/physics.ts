@@ -99,6 +99,9 @@ export class ColliderGrid {
           const box = arr[i];
           if (box._q === id) continue;
           box._q = id;
+          // Buckets are coarse, so a bucket hit is not a real hit: only report
+          // boxes that genuinely overlap the query rectangle.
+          if (box.minX > maxX || box.maxX < minX || box.minZ > maxZ || box.maxZ < minZ) continue;
           visit(box);
         }
       }
@@ -189,7 +192,9 @@ export function moveCircle(
   if (dist < 1e-6) return { x: x0, z: z0, hit: false, hitX: false, hitZ: false };
 
   const maxStep = Math.max(radius * 0.45, 0.08);
-  const steps = Math.min(16, Math.max(1, Math.ceil(dist / maxStep)));
+  // Deliberately no small cap: clamping the substep count is exactly what lets a
+  // fast body tunnel through thin geometry. 1024 substeps covers any real delta.
+  const steps = Math.min(1024, Math.max(1, Math.ceil(dist / maxStep)));
   const stepX = dx / steps;
   const stepZ = dz / steps;
 

@@ -105,8 +105,9 @@ const PLAYER_R = 0.48;
   };
   const grid = new ColliderGrid([tower]);
   check(
+    // supportHeightAt returns -Infinity when nothing steppable is under the body.
     'tall wall is not standable',
-    supportHeightAt(4.5, 0, PLAYER_R, grid, 0, STEP_HEIGHT) === 0,
+    supportHeightAt(4.5, 0, PLAYER_R, grid, 0, STEP_HEIGHT) === -Infinity,
   );
   const res = resolveCircleAgainstBoxes(4.5, 0, PLAYER_R, grid, 0, STEP_HEIGHT);
   check('tall wall pushes the body out', res.hit === true);
