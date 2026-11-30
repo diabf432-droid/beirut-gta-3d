@@ -379,6 +379,8 @@ export class BeirutEngine {
       }
     })();
     this.postFxEnabled = !this.isSoftwareGl && !this.isMobileDevice;
+
+    this.renderer = new THREE.WebGLRenderer({
       antialias: !this.isSoftwareGl,
       powerPreference: 'high-performance',
     });
