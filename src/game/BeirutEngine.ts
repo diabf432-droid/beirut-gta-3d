@@ -3046,6 +3046,7 @@ export class BeirutEngine {
     this.renderer.setPixelRatio(
       this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2),
     );
+    this.postFx?.setSize(w, h);
   };
 
   public dispose() {
@@ -3066,6 +3067,10 @@ export class BeirutEngine {
         }
       }
     });
+    this.postFx?.dispose();
+    this.postFx = null;
+    this.envRT?.dispose();
+    this.envRT = null;
     this.renderer.dispose();
     if (this.renderer.domElement.parentNode === this.container) {
       this.container.removeChild(this.renderer.domElement);
