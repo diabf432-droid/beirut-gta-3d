@@ -86,7 +86,8 @@ try {
   // drawImage() returns an empty buffer unless preserveDrawingBuffer is set,
   // so measure the composited element screenshot instead.
   const shotPath = join(tmpdir(), 'phase1-canvas.png');
-  await page.locator('canvas').screenshot({ path: shotPath });
+  // The HUD minimap is also a <canvas>; target the three.js render surface.
+  await page.locator('canvas[data-engine]').first().screenshot({ path: shotPath });
   const stat = (fmt) =>
     Number(execFileSync('convert', [shotPath, '-format', `%[fx:${fmt}]`, 'info:']).toString().trim());
   const stats = { mean: stat('mean'), stdDev: stat('standard_deviation') };
