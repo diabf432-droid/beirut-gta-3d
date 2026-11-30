@@ -88,7 +88,35 @@ try {
   });
   assert(started, 'title screen exposes a start control');
 
-  await page.waitForSelector('canvas', { timeout: 20000 });
+  try {
+    await page.waitForSelector('canvas', { timeout: 20000 });
+  } catch (err) {
+    // Distinguish "the game never started" from "the canvas exists but is not visible".
+    const diag = await page.evaluate(() => {
+      const canvases = [...document.querySelectorAll('canvas')].map((c) => {
+        const r = c.getBoundingClientRect();
+        const st = getComputedStyle(c);
+        return {
+          w: Math.round(r.width),
+          h: Math.round(r.height),
+          display: st.display,
+          visibility: st.visibility,
+          opacity: st.opacity,
+        };
+      });
+      return {
+        canvases,
+        buttons: [...document.querySelectorAll('button')].map((b) =>
+          (b.textContent || '').trim().slice(0, 24),
+        ),
+        text: (document.body.innerText || '').replace(/\s+/g, ' ').slice(0, 240),
+      };
+    });
+    console.log('      diagnostics: ' + JSON.stringify(diag));
+    console.log('      console errors: ' + JSON.stringify(consoleErrors.slice(0, 6)));
+    console.log('      page errors: ' + JSON.stringify(pageErrors.slice(0, 6)));
+    throw err;
+  }
   await page.waitForTimeout(6000); // let a few frames render and assets settle
 
   const view = await page.evaluate(() => {
