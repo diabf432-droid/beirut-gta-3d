@@ -53,8 +53,21 @@ let browser;
 try {
   assert(await waitForServer(), `app responds at ${BASE}`);
 
+  // MOBILE=1 emulates a phone so the same assertions run at a phone viewport
+  // with touch enabled (the game shows its touch controls and drops heavy post-FX).
+  const MOBILE = process.env.MOBILE === '1';
   browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const page = await browser.newPage(
+    MOBILE
+      ? {
+          viewport: { width: 390, height: 844 },
+          deviceScaleFactor: 3,
+          isMobile: true,
+          hasTouch: true,
+        }
+      : { viewport: { width: 1280, height: 720 } },
+  );
+  console.log(`      viewport: ${MOBILE ? '390x844 (mobile, touch)' : '1280x720 (desktop)'}`);
 
   const consoleErrors = [];
   const pageErrors = [];
