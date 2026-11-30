@@ -28,6 +28,159 @@ function makeCanvasTexture(
   return tex;
 }
 
+/* ------------------------------------------------------------------------- *
+ * Phase 1: derived PBR detail maps.
+ *
+ * The world's albedo maps are drawn on a 2D canvas, so we can synthesise the
+ * missing surface-relief channels (normal / roughness / ambient occlusion)
+ * directly from those same canvases. This gives the existing materials real
+ * micro-detail under directional light without shipping a single image file.
+ * ------------------------------------------------------------------------- */
+
+/** Downsample a source canvas so derived maps stay cheap (mobile friendly). */
+function toSquareCanvas(source: HTMLCanvasElement, size: number): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  ctx.drawImage(source, 0, 0, size, size);
+  return canvas;
+}
+
+function luminanceGrid(canvas: HTMLCanvasElement): Float32Array {
+  const size = canvas.width;
+  const ctx = canvas.getContext('2d')!;
+  const px = ctx.getImageData(0, 0, size, size).data;
+  const out = new Float32Array(size * size);
+  for (let i = 0; i < size * size; i++) {
+    out[i] = (px[i * 4] * 0.299 + px[i * 4 + 1] * 0.587 + px[i * 4 + 2] * 0.114) / 255;
+  }
+  return out;
+}
+
+/** Match a derived map's tiling to the albedo map it was generated from. */
+function alignUv(tex: THREE.CanvasTexture, src: THREE.Texture): THREE.CanvasTexture {
+  tex.wrapS = src.wrapS;
+  tex.wrapT = src.wrapT;
+  tex.repeat.copy(src.repeat);
+  tex.offset.copy(src.offset);
+  tex.center.copy(src.center);
+  tex.rotation = src.rotation;
+  return tex;
+}
+
+/** Sobel-derived tangent-space normal map from albedo luminance. */
+function deriveNormalMap(
+  source: HTMLCanvasElement,
+  strength = 2.4,
+  size = 256,
+  uvFrom?: THREE.Texture,
+): THREE.CanvasTexture {
+  const lum = luminanceGrid(toSquareCanvas(source, size));
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
+  const at = (x: number, y: number) =>
+    lum[((y + size) % size) * size + ((x + size) % size)];
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = (at(x + 1, y) - at(x - 1, y)) * strength;
+      const dy = (at(x, y + 1) - at(x, y - 1)) * strength;
+      let nx = -dx;
+      let ny = -dy;
+      let nz = 1;
+      const len = Math.hypot(nx, ny, nz) || 1;
+      nx /= len;
+      ny /= len;
+      nz /= len;
+      const i = (y * size + x) * 4;
+      data[i] = (nx * 0.5 + 0.5) * 255;
+      data[i + 1] = (ny * 0.5 + 0.5) * 255;
+      data[i + 2] = (nz * 0.5 + 0.5) * 255;
+      data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = uvFrom && 'anisotropy' in uvFrom ? uvFrom.anisotropy : 1;
+  tex.needsUpdate = true;
+  return uvFrom ? alignUv(tex, uvFrom) : tex;
+}
+
+/** Roughness map: darker albedo detail reads as glossier (glass, wet asphalt). */
+function deriveRoughnessMap(
+  source: HTMLCanvasElement,
+  base = 0.85,
+  range = 0.4,
+  size = 256,
+  uvFrom?: THREE.Texture,
+): THREE.CanvasTexture {
+  const lum = luminanceGrid(toSquareCanvas(source, size));
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
+  for (let i = 0; i < size * size; i++) {
+    const v = Math.min(1, Math.max(0, base + (0.5 - lum[i]) * range));
+    const c = v * 255;
+    data[i * 4] = c;
+    data[i * 4 + 1] = c;
+    data[i * 4 + 2] = c;
+    data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  return uvFrom ? alignUv(tex, uvFrom) : tex;
+}
+
+/** Ambient-occlusion map: recesses and dark joints receive less ambient light. */
+function deriveAOMap(
+  source: HTMLCanvasElement,
+  floor = 0.55,
+  size = 256,
+  uvFrom?: THREE.Texture,
+): THREE.CanvasTexture {
+  const lum = luminanceGrid(toSquareCanvas(source, size));
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
+  for (let i = 0; i < size * size; i++) {
+    const c = (floor + (1 - floor) * lum[i]) * 255;
+    data[i * 4] = c;
+    data[i * 4 + 1] = c;
+    data[i * 4 + 2] = c;
+    data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  // Use the primary UV set so no geometry needs a second uv channel.
+  tex.channel = 0;
+  tex.needsUpdate = true;
+  return uvFrom ? alignUv(tex, uvFrom) : tex;
+}
+
 export interface BeirutTexturePack {
   asphalt: THREE.CanvasTexture;
   asphaltCrosswalk: THREE.CanvasTexture;
@@ -52,6 +205,21 @@ export interface BeirutTexturePack {
   interiorTile: THREE.CanvasTexture;
   helipad: THREE.CanvasTexture;
   parkingLot: THREE.CanvasTexture;
+
+  // Derived PBR detail maps (Phase 1 lighting/materials upgrade)
+  asphaltNormal: THREE.CanvasTexture;
+  asphaltRoughness: THREE.CanvasTexture;
+  asphaltCrosswalkNormal: THREE.CanvasTexture;
+  sidewalkNormal: THREE.CanvasTexture;
+  sidewalkRoughness: THREE.CanvasTexture;
+  sidewalkAO: THREE.CanvasTexture;
+  facadeNormals: THREE.CanvasTexture[];
+  facadeGlassTowerNormal: THREE.CanvasTexture;
+  parkGrassNormal: THREE.CanvasTexture;
+  interiorTileNormal: THREE.CanvasTexture;
+  interiorTileRoughness: THREE.CanvasTexture;
+  parkingLotNormal: THREE.CanvasTexture;
+
   dispose: () => void;
 }
 
@@ -451,6 +619,34 @@ export function createBeirutTextures(maxAniso: number): BeirutTexturePack {
     ),
   );
 
+  // --- Phase 1: synthesise PBR detail channels from the albedo canvases ---
+  const asphaltSrc = asphalt.image as HTMLCanvasElement;
+  const crosswalkSrc = asphaltCrosswalk.image as HTMLCanvasElement;
+  const sidewalkSrc = sidewalk.image as HTMLCanvasElement;
+  const glassSrc = facadeGlassTower.image as HTMLCanvasElement;
+  const grassSrc = parkGrass.image as HTMLCanvasElement;
+  const tileSrc = interiorTile.image as HTMLCanvasElement;
+  const parkingSrc = parkingLot.image as HTMLCanvasElement;
+
+  const asphaltNormal = track(deriveNormalMap(asphaltSrc, 2.2, 256, asphalt));
+  const asphaltRoughness = track(deriveRoughnessMap(asphaltSrc, 0.9, 0.32, 256, asphalt));
+  const asphaltCrosswalkNormal = track(
+    deriveNormalMap(crosswalkSrc, 1.8, 256, asphaltCrosswalk),
+  );
+  const sidewalkNormal = track(deriveNormalMap(sidewalkSrc, 2.8, 256, sidewalk));
+  const sidewalkRoughness = track(deriveRoughnessMap(sidewalkSrc, 0.82, 0.26, 256, sidewalk));
+  const sidewalkAO = track(deriveAOMap(sidewalkSrc, 0.62, 256, sidewalk));
+  const facadeNormals = facades.map((f) =>
+    track(deriveNormalMap(f.image as HTMLCanvasElement, 2.6, 256, f)),
+  );
+  const facadeGlassTowerNormal = track(deriveNormalMap(glassSrc, 1.4, 256, facadeGlassTower));
+  const parkGrassNormal = track(deriveNormalMap(grassSrc, 1.6, 256, parkGrass));
+  const interiorTileNormal = track(deriveNormalMap(tileSrc, 2.2, 256, interiorTile));
+  const interiorTileRoughness = track(
+    deriveRoughnessMap(tileSrc, 0.6, 0.3, 256, interiorTile),
+  );
+  const parkingLotNormal = track(deriveNormalMap(parkingSrc, 2.0, 256, parkingLot));
+
   return {
     asphalt,
     asphaltCrosswalk,
@@ -475,6 +671,18 @@ export function createBeirutTextures(maxAniso: number): BeirutTexturePack {
     interiorTile,
     helipad,
     parkingLot,
+    asphaltNormal,
+    asphaltRoughness,
+    asphaltCrosswalkNormal,
+    sidewalkNormal,
+    sidewalkRoughness,
+    sidewalkAO,
+    facadeNormals,
+    facadeGlassTowerNormal,
+    parkGrassNormal,
+    interiorTileNormal,
+    interiorTileRoughness,
+    parkingLotNormal,
     dispose: () => {
       all.forEach((t) => t.dispose());
     },
