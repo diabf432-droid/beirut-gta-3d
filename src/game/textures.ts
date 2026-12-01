@@ -52,7 +52,34 @@ export interface BeirutTexturePack {
   signGas: THREE.CanvasTexture;
   signMarina: THREE.CanvasTexture;
   signPolice: THREE.CanvasTexture;
+  signJouniehPolice: THREE.CanvasTexture;
   signVerdun: THREE.CanvasTexture;
+  signCasino: THREE.CanvasTexture;
+  signAirport: THREE.CanvasTexture;
+  signJounieh: THREE.CanvasTexture;
+  signMilitary: THREE.CanvasTexture;
+  signPrison: THREE.CanvasTexture;
+  signBeach: THREE.CanvasTexture;
+  signHospital: THREE.CanvasTexture;
+  signSupermarket: THREE.CanvasTexture;
+  signCourthouse: THREE.CanvasTexture;
+  signIntelHQ: THREE.CanvasTexture;
+  signIntelOutpost: THREE.CanvasTexture;
+  signHarbor: THREE.CanvasTexture;
+  hospitalCross: THREE.CanvasTexture;
+  shipWoodDeck: THREE.CanvasTexture;
+  roadSignStop: THREE.CanvasTexture;
+  roadSignSpeed: THREE.CanvasTexture;
+  roadSignHighway: THREE.CanvasTexture;
+  limestoneCladding: THREE.CanvasTexture;
+  policeCrest: THREE.CanvasTexture;
+  planeFuselage: THREE.CanvasTexture;
+  runwayAsphalt: THREE.CanvasTexture;
+  militaryRunwayAsphalt: THREE.CanvasTexture;
+  militaryCamo: THREE.CanvasTexture;
+  beachSand: THREE.CanvasTexture;
+  prisonBlock: THREE.CanvasTexture;
+  casinoCarpet: THREE.CanvasTexture;
   parkGrass: THREE.CanvasTexture;
   interiorTile: THREE.CanvasTexture;
   helipad: THREE.CanvasTexture;
@@ -218,14 +245,14 @@ export function createBeirutTextures(maxAniso: number): BeirutTexturePack {
     );
 
   const facades = [
-    makeLebaneseFacade('#dfb984', '#f2dcb7', '#355f4d', true, 4),
-    makeLebaneseFacade('#e5d7c1', '#f5ede0', '#2b4f69', true, 3),
-    makeLebaneseFacade('#dfa99a', '#f2e0d7', '#3c6356', false, 4),
-    makeLebaneseFacade('#c2d3c6', '#e3ede6', '#5a4335', false, 4),
-    makeLebaneseFacade('#d6a273', '#efd4b2', '#26495c', true, 3),
-    makeLebaneseFacade('#e8dfc8', '#faf5ea', '#6e402f', false, 4),
-    makeLebaneseFacade('#d5c4a1', '#eee4cd', '#1f4e5f', true, 4),
-    makeLebaneseFacade('#ceb6c2', '#eae0e5', '#34495e', false, 3),
+    makeLebaneseFacade('#d6a25e', '#ebd2a9', '#2d5745', true, 4),
+    makeLebaneseFacade('#c89d72', '#e5cfb3', '#23455e', true, 3),
+    makeLebaneseFacade('#c97e68', '#e6c2b5', '#34584c', false, 4),
+    makeLebaneseFacade('#7d9b85', '#c8d9cd', '#4e382a', false, 4),
+    makeLebaneseFacade('#bd8556', '#e0bfa0', '#234457', true, 3),
+    makeLebaneseFacade('#768da3', '#c6d2de', '#543528', false, 4),
+    makeLebaneseFacade('#b99768', '#decca9', '#1b4757', true, 4),
+    makeLebaneseFacade('#a87e8e', '#d6c1ca', '#2f4357', false, 3),
   ];
 
   const facadeGlassTower = track(
@@ -470,7 +497,284 @@ export function createBeirutTextures(maxAniso: number): BeirutTexturePack {
   const signGas = makeShopSign('#064e3b', '#fbbf24', 'محطة وقود وصيانة', 'BEIRUT FUEL & REPAIR');
   const signMarina = makeShopSign('#0c2340', '#60a5fa', 'مارينا بيروت', 'BEIRUT MARINA');
   const signPolice = makeShopSign('#0f1f44', '#60a5fa', 'مركز شرطة بيروت', 'BEIRUT POLICE HQ · ISF');
+  const signJouniehPolice = makeShopSign('#0b1b3a', '#38bdf8', 'مخفر شرطة جونية', 'JOUNIEH POLICE HQ · ISF');
   const signVerdun = makeShopSign('#18181b', '#f59e0b', 'صالة فردان للسوبركار', 'VERDUN SUPERCAR GALLERY');
+  const signCasino = makeShopSign('#3b0712', '#fbbf24', 'كازينو بيروت الكبير', 'GRAND BEIRUT CASINO · VIP');
+  const signAirport = makeShopSign('#0c2340', '#38bdf8', 'مطار بيروت الدولي', 'BEIRUT INTL AIRPORT · BEY');
+  const signJounieh = makeShopSign('#064e3b', '#5eead4', 'خليج جونيه الجديد', 'NEW JOUNIEH BAYFRONT');
+  const signMilitary = makeShopSign('#1f291a', '#f59e0b', 'القاعدة الجوية العسكرية', 'RESTRICTED MILITARY AIRBASE');
+  const signPrison = makeShopSign('#27272a', '#ef4444', 'السجن المركزي - بيروت', 'BEIRUT CENTRAL PRISON');
+  const signBeach = makeShopSign('#0e7490', '#fde047', 'شاطئ الرملة البيضاء', 'RAMLET AL-BAYDA BEACH');
+  const signHospital = makeShopSign('#0f172a', '#ef4444', 'مستشفى بيروت الطبي · ER', 'BEIRUT MEDICAL CENTER');
+  const signSupermarket = makeShopSign('#065f46', '#fde047', 'سوبرماركت بيروت ٢٤/٧', 'FRESH MARKET · OPEN 24/7');
+  const signCourthouse = makeShopSign('#1e293b', '#d4af37', 'قصر العدل الجبلي', 'SUPREME MOUNTAIN COURTHOUSE');
+  const signIntelHQ = makeShopSign('#090d16', '#38bdf8', 'المقر العام للاستخبارات', 'STRATEGIC INTELLIGENCE HQ');
+  const signIntelOutpost = makeShopSign('#0f172a', '#22d3ee', 'مركز الرصد والاستخبارات', 'REGIONAL INTEL FACILITY');
+  const signHarbor = makeShopSign('#082f49', '#38bdf8', 'مرفأ السفن والقوارب', 'MARINA BOAT & SHIP HARBOR');
+
+  const hospitalCross = track(
+    makeCanvasTexture(
+      256,
+      256,
+      (ctx, w, h) => {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(8, 8, w - 16, h - 16);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(w / 2 - 26, 36, 52, h - 72);
+        ctx.fillRect(36, h / 2 - 26, w - 72, 52);
+      },
+      { anisotropy: maxAniso },
+    ),
+  );
+
+  const shipWoodDeck = track(
+    makeCanvasTexture(
+      256,
+      256,
+      (ctx, w, h) => {
+        ctx.fillStyle = '#8b5a34';
+        ctx.fillRect(0, 0, w, h);
+        const plankW = 32;
+        for (let x = 0; x < w; x += plankW) {
+          const shade = ((x / plankW) * 11) % 18;
+          ctx.fillStyle = `rgb(${132 + shade},${84 + shade},${48 + shade})`;
+          ctx.fillRect(x + 2, 0, plankW - 3, h);
+          ctx.fillStyle = '#291a10';
+          ctx.fillRect(x, 0, 2, h);
+        }
+        ctx.fillStyle = 'rgba(255,235,205,0.06)';
+        for (let y = 0; y < h; y += 64) {
+          ctx.fillRect(0, y, w, 2);
+        }
+      },
+      { repeatX: 2, repeatY: 4, anisotropy: maxAniso },
+    ),
+  );
+
+  const roadSignStop = track(
+    makeCanvasTexture(
+      128,
+      128,
+      (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        const r = 56;
+        const cx = w / 2;
+        const cy = h / 2;
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4 + Math.PI / 8;
+          const x = cx + Math.cos(a) * r;
+          const y = cy + Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 5;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 28px Cairo, sans-serif';
+        ctx.fillText('قف', cx, cy - 2);
+        ctx.font = 'bold 22px Chakra Petch, sans-serif';
+        ctx.fillText('STOP', cx, cy + 26);
+      },
+      { anisotropy: maxAniso },
+    ),
+  );
+
+  const roadSignSpeed = track(
+    makeCanvasTexture(
+      128,
+      128,
+      (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(w / 2, h / 2, 54, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 12;
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 46px Chakra Petch, sans-serif';
+        ctx.fillText('50', w / 2, h / 2 + 16);
+      },
+      { anisotropy: maxAniso },
+    ),
+  );
+
+  const roadSignHighway = track(
+    makeCanvasTexture(
+      512,
+      160,
+      (ctx, w, h) => {
+        ctx.fillStyle = '#065f46';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(8, 8, w - 16, h - 16);
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 34px Cairo, sans-serif';
+        ctx.fillText('جونيه  ·  المطار  ·  القاعدة  ·  الشاطئ', w / 2, 62);
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 24px Chakra Petch, sans-serif';
+        ctx.fillText('JOUNIEH   ·   BEIRUT AIRPORT   ·   AIRBASE   ·   BEACH', w / 2, 114);
+      },
+      { anisotropy: maxAniso },
+    ),
+  );
+
+  const limestoneCladding = track(
+    makeCanvasTexture(
+      512,
+      512,
+      (ctx, w, h) => {
+        ctx.fillStyle = '#cfc3ad';
+        ctx.fillRect(0, 0, w, h);
+        const rows = 8;
+        const rowH = h / rows;
+        for (let r = 0; r < rows; r++) {
+          const cols = 4;
+          const colW = w / cols;
+          const offset = (r % 2) * (colW * 0.5);
+          for (let c = -1; c <= cols; c++) {
+            const x = c * colW + offset;
+            const y = r * rowH;
+            const shade = ((r * 7 + c * 13) & 15) - 7;
+            ctx.fillStyle = `rgb(${208 + shade},${196 + shade},${174 + shade})`;
+            ctx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
+            ctx.fillStyle = 'rgba(92,82,66,0.22)';
+            ctx.fillRect(x, y, colW, 2);
+            ctx.fillRect(x, y, 2, rowH);
+          }
+        }
+        for (let i = 0; i < 1600; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(255,250,240,0.08)' : 'rgba(60,50,38,0.06)';
+          ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+        }
+      },
+      { repeatX: 2, repeatY: 2, anisotropy: maxAniso },
+    ),
+  );
+
+  const policeCrest = track(
+    makeCanvasTexture(
+      256,
+      128,
+      (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#0f2557';
+        ctx.fillRect(0, 12, w, h - 24);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(0, 12, w, 6);
+        ctx.fillRect(0, h - 18, w, 6);
+        ctx.fillStyle = '#f8fafc';
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 28px Cairo, sans-serif';
+        ctx.fillText('قوى الأمن · ISF', w / 2, 58);
+        ctx.fillStyle = '#93c5fd';
+        ctx.font = 'bold 20px Chakra Petch, sans-serif';
+        ctx.fillText('POLICE · 112', w / 2, 94);
+      },
+      { anisotropy: maxAniso },
+    ),
+  );
+
+  const planeFuselage = track(
+    makeCanvasTexture(
+      512,
+      512,
+      (ctx, w, h) => {
+        // u=0 / u=1 is belly (-Y), u=0.25 is right side, u=0.5 is top crown (+Y), u=0.75 is left side
+        ctx.fillStyle = '#e6eaf0';
+        ctx.fillRect(0, 0, w, h);
+        // Dark slate metallic belly around u=0 and u=1
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(0, 0, w * 0.14, h);
+        ctx.fillRect(w * 0.86, 0, w * 0.14, h);
+        // Emerald & cedar red Mediterranean airliner cheatlines along both sides
+        for (const sideBase of [w * 0.14, w * 0.82]) {
+          ctx.fillStyle = '#047857';
+          ctx.fillRect(sideBase, 0, 14, h);
+          ctx.fillStyle = '#b91c1c';
+          ctx.fillRect(sideBase + (sideBase < w * 0.5 ? 14 : -10), 0, 10, h);
+        }
+        // Cabin passenger window rows along both left (u~0.75) and right (u~0.25) sides
+        for (const cx of [w * 0.25, w * 0.75]) {
+          for (let wy = 44; wy < h - 44; wy += 24) {
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(cx - 10, wy - 2, 20, 14);
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(cx - 8, wy, 16, 10);
+          }
+          // Forward & aft boarding doors
+          for (const dy of [18, h - 52]) {
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(cx - 22, dy, 44, 24);
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(cx - 6, dy + 6, 12, 12);
+          }
+        }
+      },
+      { anisotropy: maxAniso },
+    ),
+  );
+
+  const runwayAsphalt = track(
+    makeCanvasTexture(
+      512,
+      512,
+      (ctx, w, h) => {
+        ctx.fillStyle = '#242933';
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 3500; i++) {
+          const v = 32 + Math.floor(Math.random() * 18);
+          ctx.fillStyle = `rgb(${v},${v + 3},${v + 8})`;
+          ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+        }
+        // Runway edge stripes
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(16, 0, 10, h);
+        ctx.fillRect(w - 26, 0, 10, h);
+        // Centerline dashed white stripes
+        for (let y = 18; y < h; y += 84) {
+          ctx.fillRect(w / 2 - 8, y, 16, 48);
+        }
+      },
+      { repeatX: 1, repeatY: 12, anisotropy: maxAniso },
+    ),
+  );
+
+  const casinoCarpet = track(
+    makeCanvasTexture(
+      256,
+      256,
+      (ctx, w, h) => {
+        ctx.fillStyle = '#5c0a18';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#d4af37';
+        ctx.lineWidth = 3;
+        for (let y = 0; y < h; y += 64) {
+          for (let x = 0; x < w; x += 64) {
+            ctx.strokeRect(x + 8, y + 8, 48, 48);
+            ctx.beginPath();
+            ctx.arc(x + 32, y + 32, 12, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+      },
+      { repeatX: 4, repeatY: 3, anisotropy: maxAniso },
+    ),
+  );
 
   const parkGrass = track(
     makeCanvasTexture(
@@ -567,6 +871,99 @@ export function createBeirutTextures(maxAniso: number): BeirutTexturePack {
     ),
   );
 
+  const militaryRunwayAsphalt = track(
+    makeCanvasTexture(
+      512,
+      512,
+      (ctx, w, h) => {
+        ctx.fillStyle = '#1f252b';
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 3500; i++) {
+          const v = 28 + Math.floor(Math.random() * 18);
+          ctx.fillStyle = `rgb(${v},${v + 4},${v + 2})`;
+          ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+        }
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(14, 0, 8, h);
+        ctx.fillRect(w - 22, 0, 8, h);
+        for (let y = 20; y < h; y += 84) {
+          ctx.fillRect(w / 2 - 7, y, 14, 46);
+        }
+      },
+      { repeatX: 1, repeatY: 12, anisotropy: maxAniso },
+    ),
+  );
+
+  const militaryCamo = track(
+    makeCanvasTexture(
+      256,
+      256,
+      (ctx, w, h) => {
+        ctx.fillStyle = '#4b583e';
+        ctx.fillRect(0, 0, w, h);
+        const colors = ['#36412d', '#626c48', '#463b2c', '#293022'];
+        for (let i = 0; i < 55; i++) {
+          ctx.fillStyle = colors[i % colors.length];
+          ctx.beginPath();
+          ctx.ellipse(
+            ((i * 73) % w),
+            ((i * 137) % h),
+            16 + (i % 24),
+            10 + ((i * 3) % 18),
+            (i * 0.7) % Math.PI,
+            0,
+            Math.PI * 2,
+          );
+          ctx.fill();
+        }
+      },
+      { repeatX: 2, repeatY: 2, anisotropy: maxAniso },
+    ),
+  );
+
+  const beachSand = track(
+    makeCanvasTexture(
+      256,
+      256,
+      (ctx, w, h) => {
+        ctx.fillStyle = '#d9be8b';
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 3600; i++) {
+          ctx.fillStyle =
+            i % 3 === 0 ? 'rgba(246,230,192,0.28)' : 'rgba(155,126,82,0.22)';
+          ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+        }
+      },
+      { repeatX: 6, repeatY: 6, anisotropy: maxAniso },
+    ),
+  );
+
+  const prisonBlock = track(
+    makeCanvasTexture(
+      256,
+      256,
+      (ctx, w, h) => {
+        ctx.fillStyle = '#6b7075';
+        ctx.fillRect(0, 0, w, h);
+        const rows = 8;
+        const cols = 4;
+        const rw = w / cols;
+        const rh = h / rows;
+        for (let r = 0; r < rows; r++) {
+          const off = (r % 2) * (rw * 0.5);
+          for (let c = -1; c <= cols; c++) {
+            const x = c * rw + off;
+            const y = r * rh;
+            const s = ((r * 11 + c * 7) % 14) - 7;
+            ctx.fillStyle = `rgb(${108 + s},${112 + s},${116 + s})`;
+            ctx.fillRect(x + 2, y + 2, rw - 4, rh - 4);
+          }
+        }
+      },
+      { repeatX: 3, repeatY: 3, anisotropy: maxAniso },
+    ),
+  );
+
   return {
     asphalt,
     asphaltCrosswalk,
@@ -591,7 +988,34 @@ export function createBeirutTextures(maxAniso: number): BeirutTexturePack {
     signGas,
     signMarina,
     signPolice,
+    signJouniehPolice,
     signVerdun,
+    signCasino,
+    signAirport,
+    signJounieh,
+    signMilitary,
+    signPrison,
+    signBeach,
+    signHospital,
+    signSupermarket,
+    signCourthouse,
+    signIntelHQ,
+    signIntelOutpost,
+    signHarbor,
+    hospitalCross,
+    shipWoodDeck,
+    roadSignStop,
+    roadSignSpeed,
+    roadSignHighway,
+    limestoneCladding,
+    policeCrest,
+    planeFuselage,
+    runwayAsphalt,
+    militaryRunwayAsphalt,
+    militaryCamo,
+    beachSand,
+    prisonBlock,
+    casinoCarpet,
     parkGrass,
     interiorTile,
     helipad,

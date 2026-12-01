@@ -33,8 +33,8 @@ export const Minimap: React.FC<MinimapProps> = ({ hud, size = 148 }) => {
     ctx.arc(r, r, r - 2, 0, Math.PI * 2);
     ctx.clip();
 
-    // Base city tone
-    ctx.fillStyle = hud.timeOfDay === 'night' ? '#101824' : '#1b2430';
+    // Sea Base across radar
+    ctx.fillStyle = '#0e4c66';
     ctx.fillRect(0, 0, size, size);
 
     const toMap = (wx: number, wz: number) => ({
@@ -42,27 +42,52 @@ export const Minimap: React.FC<MinimapProps> = ({ hud, size = 148 }) => {
       y: r + (wz - hud.playerZ) * scale,
     });
 
-    // Mediterranean Sea west of x = -175
-    const seaEdge = toMap(-175, 0).x;
-    if (seaEdge > 0) {
-      ctx.fillStyle = '#0e4c66';
-      ctx.fillRect(0, 0, seaEdge, size);
-    }
+    const fillMapRect = (x1: number, z1: number, x2: number, z2: number) => {
+      const tl = toMap(x1, z1);
+      const br = toMap(x2, z2);
+      ctx.fillRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+    };
+
+    const landColor = hud.timeOfDay === 'night' ? '#101824' : '#1b2430';
+    ctx.fillStyle = landColor;
+    // Beirut Mainland
+    fillMapRect(-175, -375, 440, 345);
+    // New Jounieh Landmass
+    fillMapRect(-625, -355, -335, 85);
+    // Military Airport & Base Peninsula
+    fillMapRect(-645, 165, -345, 600);
+    // Airport Peninsula
+    fillMapRect(-220, 335, 130, 760);
+
+    // Airport & Military Runway Strips
+    ctx.fillStyle = '#293241';
+    fillMapRect(-24, 450, 4, 720);
+    fillMapRect(-578, 205, -552, 565);
+
+    // Ramlet al-Bayda Golden Beach
+    ctx.fillStyle = '#d4af6a';
+    fillMapRect(-246, 145, -188, 325);
 
     // Mountain ridge east of x = 130
-    const mtnEdge = toMap(130, 0).x;
-    if (mtnEdge < size) {
-      ctx.fillStyle = '#243528';
-      ctx.fillRect(Math.max(0, mtnEdge), 0, size - Math.max(0, mtnEdge), size);
-    }
+    ctx.fillStyle = '#243528';
+    fillMapRect(130, -375, 440, 345);
 
-    // Sanayeh Park green zone & Badaro Park
-    const parkTl = toMap(-54, 118);
+    // Central Prison Compound
+    ctx.fillStyle = '#334155';
+    fillMapRect(156, 156, 260, 276);
+    ctx.fillStyle = '#475569';
+    fillMapRect(172, 192, 238, 240);
+
+    // Parks (Sanayeh, Badaro, Jounieh Waterfront Park)
     ctx.fillStyle = '#1f4d35';
-    ctx.fillRect(parkTl.x, parkTl.y, 36 * scale, 36 * scale);
+    fillMapRect(-54, 118, -18, 154);
+    fillMapRect(9, 253, 55, 303);
+    fillMapRect(-415, -192, -375, -152);
 
-    const badaroTl = toMap(9, 253);
-    ctx.fillRect(badaroTl.x, badaroTl.y, 46 * scale, 50 * scale);
+    // Harbor Wooden Piers (Beirut Marina Pier & Jounieh Pier)
+    ctx.fillStyle = '#92400e';
+    fillMapRect(-202, -220, -174, -202);
+    fillMapRect(-340, -182, -306, -166);
 
     // Gang territory zones
     for (const gz of GANG_ZONES) {
@@ -84,7 +109,7 @@ export const Minimap: React.FC<MinimapProps> = ({ hud, size = 148 }) => {
       ctx.restore();
     }
 
-    // Draw Beirut roads
+    // Draw roads across Beirut, Bridge, Jounieh & Airport
     ctx.strokeStyle = '#475569';
     ctx.lineCap = 'round';
     for (const seg of ROAD_SEGMENTS) {
@@ -102,7 +127,20 @@ export const Minimap: React.FC<MinimapProps> = ({ hud, size = 148 }) => {
       const p = toMap(ent.x, ent.z);
       if (p.x < -8 || p.x > size + 8 || p.y < -8 || p.y > size + 8) continue;
 
-      if (ent.kind === 'weapon_shop') {
+      if (ent.kind === 'casino') {
+        ctx.fillStyle = '#ec4899';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 6.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('C', p.x, p.y + 0.4);
+      } else if (ent.kind === 'weapon_shop') {
         ctx.fillStyle = '#f43f5e';
         ctx.beginPath();
         ctx.arc(p.x, p.y, 4.4, 0, Math.PI * 2);
@@ -153,6 +191,67 @@ export const Minimap: React.FC<MinimapProps> = ({ hud, size = 148 }) => {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('M', p.x, p.y + 0.4);
+      } else if (ent.kind === 'hospital') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(p.x - 4.5, p.y - 4.5, 9, 9);
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(p.x - 4.5, p.y - 4.5, 9, 9);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = 'bold 8px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('+', p.x, p.y + 0.5);
+      } else if (ent.kind === 'store') {
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(p.x - 4, p.y - 4, 8, 8);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 6.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('$', p.x, p.y + 0.5);
+      } else if (ent.kind === 'courthouse') {
+        ctx.fillStyle = '#eab308';
+        ctx.fillRect(p.x - 4.5, p.y - 4.5, 9, 9);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 6.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('J', p.x, p.y + 0.5);
+      } else if (ent.kind === 'intel') {
+        ctx.fillStyle = '#06b6d4';
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y - 5);
+        ctx.lineTo(p.x + 5, p.y);
+        ctx.lineTo(p.x, p.y + 5);
+        ctx.lineTo(p.x - 5, p.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      } else if (ent.kind === 'dock') {
+        ctx.fillStyle = '#14b8a6';
+        ctx.fillRect(p.x - 3.5, p.y - 3.5, 7, 7);
+      } else if (ent.kind === 'boat') {
+        ctx.fillStyle = '#22d3ee';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (ent.kind === 'jet') {
+        ctx.fillStyle = '#7dd3fc';
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y - 4.5);
+        ctx.lineTo(p.x + 3.8, p.y + 3.5);
+        ctx.lineTo(p.x - 3.8, p.y + 3.5);
+        ctx.closePath();
+        ctx.fill();
+      } else if (ent.kind === 'tank') {
+        ctx.fillStyle = ent.color || '#65a30d';
+        ctx.fillRect(p.x - 3.6, p.y - 3.6, 7.2, 7.2);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(p.x - 3.6, p.y - 3.6, 7.2, 7.2);
       } else if (ent.kind === 'garage') {
         ctx.fillStyle = '#38bdf8';
         ctx.fillRect(p.x - 3.5, p.y - 3.5, 7, 7);
@@ -174,6 +273,17 @@ export const Minimap: React.FC<MinimapProps> = ({ hud, size = 148 }) => {
         ctx.beginPath();
         ctx.arc(p.x, p.y, 2.7, 0, Math.PI * 2);
         ctx.fill();
+      } else if (ent.kind === 'criminal') {
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      } else if (ent.kind === 'military') {
+        ctx.fillStyle = '#84cc16';
+        ctx.fillRect(p.x - 2.6, p.y - 2.6, 5.2, 5.2);
       } else if (ent.kind === 'officer') {
         ctx.fillStyle = '#ef4444';
         ctx.beginPath();

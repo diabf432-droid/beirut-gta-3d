@@ -4,6 +4,7 @@ import {
   Language,
   MissionCategory,
   MissionId,
+  StoreItemId,
   TimeOfDay,
   VehicleType,
   WeaponId,
@@ -21,6 +22,7 @@ export interface Translations {
   languageLabel: string;
   cashLabel: string;
   healthLabel: string;
+  armorLabel: string;
   wantedLabel: string;
   evadingLabel: string;
   speedUnit: string;
@@ -34,12 +36,34 @@ export interface Translations {
   weaponShopPrompt: string;
   gasPrompt: string;
   policeStationPrompt: string;
+  casinoPrompt: string;
+  hospitalPrompt: string;
+  storePrompt: string;
+  courthousePrompt: string;
+  intelPrompt: string;
+  dockPrompt: string;
   missionPrompt: string;
   missionsTitle: string;
   garageTitle: string;
   weaponShopTitle: string;
+  storeTitle: string;
+  storeSubtitle: string;
+  buyItemBtn: string;
+  stealItemBtn: string;
+  useItemBtn: string;
+  inBagLabel: string;
+  repeatableTag: string;
+  bagBtnLabel: string;
+  fireMissileBtn: string;
+  fireCannonBtn: string;
+  casinoTitle: string;
+  casinoSubtitle: string;
+  casinoSpinBtn: string;
+  casinoBlackjackBtn: string;
+  casinoBetLabel: string;
   controlsTitle: string;
   startMission: string;
+  replayMission: string;
   abortMission: string;
   completedTag: string;
   activeTag: string;
@@ -82,6 +106,7 @@ export interface Translations {
   gangs: Record<GangId, string>;
   vehicles: Record<VehicleType, { name: string; desc: string }>;
   weapons: Record<WeaponId, { name: string; desc: string }>;
+  storeItems: Record<StoreItemId, { name: string; desc: string }>;
   missionCategories: Record<MissionCategory, string>;
   missions: Record<
     MissionId,
@@ -110,25 +135,48 @@ export const I18N: Record<Language, Translations> = {
     languageLabel: 'EN',
     cashLabel: 'الرصيد',
     healthLabel: 'الطاقة',
+    armorLabel: 'الدرع',
     wantedLabel: 'مطلوب',
     evadingLabel: 'جارٍ الهروب',
     speedUnit: 'كم/س',
     onFoot: 'سيراً',
     crouching: 'منحنٍ',
     reloading: 'تلقيم...',
-    enterCarPrompt: 'اضغط E لركوب السيارة',
-    exitCarPrompt: 'اضغط E للنزول من السيارة',
+    enterCarPrompt: 'اضغط E لركوب المركبة',
+    exitCarPrompt: 'اضغط E للنزول من المركبة',
     cafePrompt: 'اضغط F: قهوة ومنقوشة ($15)',
     garagePrompt: 'اضغط F: فتح معرض السيارات',
     weaponShopPrompt: 'اضغط F: شراء الأسلحة والذخيرة',
     gasPrompt: 'اضغط F: صيانة وتعبئة وقود ($25)',
-    policeStationPrompt: 'اضغط F: مكتب الاستقبال - مركز شرطة بيروت',
+    policeStationPrompt: 'اضغط F: مكتب الاستقبال - مركز الشرطة',
+    casinoPrompt: 'اضغط F: دخول قاعة ألعاب الكازينو',
+    hospitalPrompt: 'اضغط F: علاج الطوارئ في المستشفى ($20)',
+    storePrompt: 'اضغط F: دخول السوبرماركت (شراء أو سرقة)',
+    courthousePrompt: 'اضغط F: دخول قاعة قصر العدل الجبلي',
+    intelPrompt: 'اضغط F: استطلاع مقر المخابرات',
+    dockPrompt: 'اضغط E لركوب القارب من الرصيف',
     missionPrompt: 'اضغط F: بدء المهمة',
     missionsTitle: 'المهام والسرقات',
     garageTitle: 'معرض السيارات',
     weaponShopTitle: 'متجر الأسلحة',
+    storeTitle: 'السوبرماركت والحقيبة',
+    storeSubtitle: 'اشترِ الطعام والإسعافات والدروع أو استولِ عليها (تنبيه: السرقة تستدعي الشرطة!)',
+    buyItemBtn: 'شراء',
+    stealItemBtn: 'سرقة!',
+    useItemBtn: 'استخدام',
+    inBagLabel: 'بالحقيبة',
+    repeatableTag: 'متكررة',
+    bagBtnLabel: 'المتجر',
+    fireMissileBtn: 'صاروخ',
+    fireCannonBtn: 'قذيفة',
+    casinoTitle: 'كازينو بيروت الكبير',
+    casinoSubtitle: 'جرّب حظك بألعاب الكازينو الافتراضية باستخدام رصيد اللعبة فقط',
+    casinoSpinBtn: 'تدوير الروليت',
+    casinoBlackjackBtn: 'سحب أوراق 21',
+    casinoBetLabel: 'قيمة الرهان',
     controlsTitle: 'التحكم والإعدادات',
     startMission: 'بدء المهمة',
+    replayMission: 'إعادة المهمة',
     abortMission: 'إلغاء المهمة',
     completedTag: 'مكتملة',
     activeTag: 'جارية',
@@ -163,10 +211,10 @@ export const I18N: Record<Language, Translations> = {
     pause: 'القائمة',
     touchModeOn: 'أزرار اللمس: مفعّلة',
     touchModeOff: 'أزرار اللمس: تلقائي',
-    bustedTitle: 'تم إيقافك في بيروت',
+    bustedTitle: 'تم نقلك إلى المستشفى',
     bustedDesc:
-      'تمت معالجتك في المستشفى ودفع رسوم الطوارئ (-$75). كافة أسلحتك وسياراتك محفوظة.',
-    respawnBtn: 'العودة إلى الحمرا',
+      'تم إسعافك وعلاجك في مستشفى بيروت الطبي (-$75). أسلحتك وممتلكاتك ومهامك محفوظة.',
+    respawnBtn: 'الخروج من المستشفى',
     timeOfDayLabels: {
       sunrise: 'شروق',
       day: 'نهار',
@@ -181,6 +229,18 @@ export const I18N: Record<Language, Translations> = {
       mountain: 'طريق الجبل والمطل',
       marina: 'مارينا بيروت',
       verdun: 'فردان وبادارو',
+      bridge: 'الجسر الكبير المعلّق',
+      jounieh: 'مدينة جونيه الساحلية',
+      casino: 'حي الكازينو الكبير',
+      airport: 'مطار بيروت الدولي',
+      beach: 'شاطئ الرملة البيضاء',
+      prison: 'السجن المركزي',
+      military_base: 'القاعدة الجوية العسكرية',
+      hospital: 'مستشفى بيروت الطبي',
+      courthouse: 'قصر العدل الجبلي',
+      mountain_homes: 'بيوت وفيلات الجبل',
+      harbor: 'المرفأ وخليج السفن',
+      intel_hq: 'مقر الاستخبارات والمخابرات',
     },
     gangs: {
       marina_syndicate: 'عصابة المرفأ الحمراء',
@@ -216,6 +276,18 @@ export const I18N: Record<Language, Translations> = {
         name: 'دفع رباعي جبلي',
         desc: 'هيكل صلب وعزم قوي لصعود طرقات الجبل والمنحدرات.',
       },
+      sport_bike: {
+        name: 'دراجة نارية رياضية R1',
+        desc: 'دراجة سريعة برشاقة عالية وميلان حاد عند المنعطفات.',
+      },
+      cruiser_moto: {
+        name: 'دراجة كروزر كلاسيك',
+        desc: 'دراجة نارية مريحة وأنيقة لجولات الكورنيش والشاطئ.',
+      },
+      police_moto: {
+        name: 'دراجة دورية قوى الأمن',
+        desc: 'دراجة اعتراض سريعة للشرطة مزودة بأضواء وصفارات طوارئ.',
+      },
       police_cruiser: {
         name: 'دورية قوى الأمن',
         desc: 'سيارة مطاردة سريعة مجهزة بصفارات الإنذار.',
@@ -224,9 +296,41 @@ export const I18N: Record<Language, Translations> = {
         name: 'مدرعة التدخل السريع',
         desc: 'مركبة تكتيكية ثقيلة لمستوى الخطر الخامس.',
       },
+      military_jeep: {
+        name: 'همفي عسكرية 4x4',
+        desc: 'مركبة ميدانية مدرعة للقاعدة العسكرية والطرق الوعرة.',
+      },
+      military_apc: {
+        name: 'ناقلة جنود مدرعة',
+        desc: 'مدرعة عسكرية ثقيلة بصفائح فولاذية ومقاومة عالية للرصاص.',
+      },
       helicopter: {
         name: 'هليكوبتر الأرز الجوية',
         desc: 'مروحية سريعة للإقلاع العمودي والتحليق فوق سماء بيروت والجبل.',
+      },
+      ambulance: {
+        name: 'سيارة إسعاف بيروت',
+        desc: 'مركبة طوارئ مجهزة بأضواء الإنقاذ والاستجابة السريعة.',
+      },
+      speedboat: {
+        name: 'زورق سريع بحري',
+        desc: 'قارب سريع لقطع خليج بيروت وجونيه والسباقات البحرية.',
+      },
+      yacht_ship: {
+        name: 'يخت ساحلي فاخر',
+        desc: 'سفينة سياحية كبيرة بمقصورة قيادة وسطح واسع للإبحار.',
+      },
+      cargo_boat: {
+        name: 'سفينة المرفأ التجارية',
+        desc: 'سفينة نقل بحرية متينة تبحر بين مرفأ بيروت وجونيه.',
+      },
+      fighter_jet: {
+        name: 'مقاتلة حربية نفاثة',
+        desc: 'طائرة مقاتلة أسرع من الصوت مزودة بصواريخ جو-أرض.',
+      },
+      tank: {
+        name: 'دبابة قتالية ثقيلة',
+        desc: 'دبابة مدرعة ببرج دوار ومدفع عيار ثقيل لاختراق الحصار.',
       },
     },
     weapons: {
@@ -251,6 +355,28 @@ export const I18N: Record<Language, Translations> = {
         desc: 'إطلاق آلي قوي ومدى بعيد لمواجهات الـ 5 نجوم.',
       },
     },
+    storeItems: {
+      manoushe: {
+        name: 'منقوشة وعصير طازج',
+        desc: 'تستعيد +35 صحة و+50 لياقة فوراً.',
+      },
+      energy_drink: {
+        name: 'مشروب طاقة بيروتي',
+        desc: 'يرفع اللياقة +100% ويعيد +15 صحة.',
+      },
+      medkit: {
+        name: 'حقيبة إسعافات أولية',
+        desc: 'تعالج +85 صحة بالكامل أثناء القتال.',
+      },
+      kevlar_vest: {
+        name: 'سترة كيفلر واقية للرصاص',
+        desc: 'تمنح +100 درع يمتص الضرر قبل الصحة.',
+      },
+      luxury_watch: {
+        name: 'ساعة فاخرة (بضاعة ثمينة)',
+        desc: 'بضاعة متجر ثمينة يمكن بيعها أو الاستيلاء عليها.',
+      },
+    },
     missionCategories: {
       story: 'قصة',
       delivery: 'توصيل',
@@ -260,6 +386,10 @@ export const I18N: Record<Language, Translations> = {
       chase: 'مطاردة',
       collect: 'تجميع',
       gang: 'عصابات',
+      theft: 'سطو',
+      survival: 'صمود',
+      special: 'خاصة',
+      side: 'جانبية',
     },
     missions: {
       hamra_express: {
@@ -322,19 +452,109 @@ export const I18N: Record<Language, Translations> = {
         brief:
           'العملية الختامية: استلم الشحنة من خزنة المارينا وانطلق عبر الكورنيش والجبل.',
       },
+      bridge_jounieh_run: {
+        title: 'سباق الجسر الكبير إلى جونيه',
+        brief:
+          'انطلق بسيارتك من المارينا واعبر الجسر المعلّق نحو المدينة الثانية وكازينو بيروت.',
+      },
+      casino_vip_escape: {
+        title: 'سرقة خزنة كازينو بيروت',
+        brief:
+          'تسلل إلى قاعة الكازينو الكبرى واهرب عبر الجسر المعلّق ومروحيات المطاردة نحو الحمرا.',
+      },
+      airport_skyline_op: {
+        title: 'عملية مدرج مطار بيروت الدولي',
+        brief:
+          'استعد شحنة الطائرة من مدرج المطار وحلّق بالهليكوبتر فوق الخليج نحو جونيه.',
+      },
+      beach_moto_rush: {
+        title: 'سباق دراجات شاطئ الرملة البيضاء',
+        brief:
+          'انطلق بالدراجة النارية أو السيارة السريعة على طريق الشاطئ والكورنيش.',
+      },
+      prison_perimeter_break: {
+        title: 'اختراق طوق السجن المركزي',
+        brief:
+          'ادخل باحة السجن المركزي واستعد الملف السري ثم اهرب من الحراس والدوريات.',
+      },
+      military_jet_intel: {
+        title: 'مهمة استخبارات المقاتلات الحربية',
+        brief:
+          'تسلّل إلى حظائر القاعدة الجوية العسكرية واستولِ على بيانات المقاتلات واهرب عبر الجسر.',
+      },
+      hospital_emergency_run: {
+        title: 'استجابة طوارئ المستشفى السريعة',
+        brief:
+          'انقل المصاب من الحمرا والكورنيش إلى قسم الطوارئ في مستشفى بيروت الطبي (مهمة متكررة).',
+      },
+      supermarket_supply_run: {
+        title: 'توصيل بضائع السوبرماركت',
+        brief:
+          'أوصل شحنة البضائع بين سوبرماركت الحمرا ووسط البلد وجونيه واكسب مكافأة سريعة.',
+      },
+      store_heist_escape: {
+        title: 'سطو متجر الحمرا والهروب',
+        brief:
+          'اسرق صندوق السوبرماركت واهرب سريعاً من استنفار الدوريات في الشوارع.',
+      },
+      courthouse_evidence_op: {
+        title: 'عملية وثائق قصر العدل الجبلي',
+        brief:
+          'تسلل إلى قاعة المحكمة في الجبل وسلّم الأدلة السرية إلى مقر الاستخبارات الرئيسي.',
+      },
+      mountain_villas_patrol: {
+        title: 'جولة توصيل بيوت الجبل',
+        brief:
+          'قم بجولة قيادة متصلة بين بيوت وفيلات الجبل الأربع على المرتفعات الشرقية.',
+      },
+      harbor_smuggler_chase: {
+        title: 'مطاردة قوارب المرفأ السريعة',
+        brief:
+          'أبحر بزورق سريع من مرفأ بيروت واعترض الشحنة البحرية قرب رصيف جونيه.',
+      },
+      bay_yacht_delivery: {
+        title: 'رحلة اليخت الساحلية في الخليج',
+        brief:
+          'أبحر باليخت أو السفينة بين مرفأ بيروت ورصيف جونيه وشاطئ الرملة البيضاء.',
+      },
+      fighter_jet_airstrike: {
+        title: 'طلعة المقاتلة النفاثة والصواريخ',
+        brief:
+          'أقلع بالمقاتلة الحربية من المدرج العسكري وأطلق الصواريخ فوق الخليج ثم اهبط بالمطار.',
+      },
+      sky_recon_patrol: {
+        title: 'دورية الاستطلاع الجوي السريعة',
+        brief:
+          'حلّق بالمقاتلة النفاثة فوق بيروت وجونيه في دورية استطلاعية متكررة.',
+      },
+      tank_armor_assault: {
+        title: 'اقتحام الدبابة المدرعة (5 نجوم)',
+        brief:
+          'قُد الدبابة القتالية من القاعدة العسكرية ودمّر حواجز المطاردة حتى مقر الاستخبارات.',
+      },
+      intel_hq_breach: {
+        title: 'اختراق مقر الاستخبارات الرئيسي',
+        brief:
+          'احصل على القرص المشفّر من قاعة المخابرات وأوصله إلى المركز الفرعي في جونيه.',
+      },
+      intel_outpost_survival: {
+        title: 'معركة الصمود: 60 ثانية ضد الدبابات',
+        brief:
+          'تحدّي صمود 5 نجوم أمام دبابات الجيش والشرطة في محيط مركز الاستخبارات.',
+      },
     },
     controlsList: [
-      { key: 'W A S D / الأسهم', action: 'المشي أو القيادة أو توجيه الهليكوبتر' },
-      { key: 'Space / C (أو Ctrl)', action: 'القفز / فرامل اليد / صعود وهبوط الهليكوبتر' },
-      { key: 'Shift', action: 'الركض السريع / التربو بالسيارة والهليكوبتر' },
+      { key: 'W A S D / الأسهم', action: 'المشي، القيادة، الإبحار، أو توجيه الطائرات' },
+      { key: 'Space / C (أو Ctrl)', action: 'قفز / فرامل / صعود وهبوط الطيران' },
+      { key: 'Shift', action: 'ركض / تيربو / احتراق لاحق للمقاتلة' },
       { key: 'M', action: 'فتح خريطة بيروت الكاملة وتحديد الوجهة' },
       { key: 'C', action: 'الانحناء والتخفي (على الأقدام)' },
       { key: 'كليك يمين / V', action: 'تصويب السلاح' },
-      { key: 'كليك يسار / Ctrl', action: 'إطلاق النار' },
+      { key: 'كليك يسار / Ctrl / Space', action: 'إطلاق النار / صواريخ المقاتلة / مدفع الدبابة' },
       { key: 'R', action: 'تلقيم الذخيرة' },
       { key: '1 - 5', action: 'تبديل الأسلحة المخزنة' },
-      { key: 'E', action: 'ركوب / نزول السيارة والهليكوبتر' },
-      { key: 'F', action: 'دخول متجر الأسلحة، مركز الشرطة، المعرض، الوقود' },
+      { key: 'E', action: 'ركوب / نزول السيارات، القوارب، المروحيات، المقاتلات والدبابات' },
+      { key: 'F', action: 'دخول المستشفى، السوبرماركت، المحكمة، المخابرات، المتاجر' },
       { key: 'T', action: 'تغيير الوقت (شروق / نهار / غروب / ليل)' },
     ],
     webglLostMsg: 'تمت استعادة رسوميات المتصفح — جاري متابعة المشهد.',
@@ -354,25 +574,48 @@ export const I18N: Record<Language, Translations> = {
     languageLabel: 'عربي',
     cashLabel: 'Cash',
     healthLabel: 'Health',
+    armorLabel: 'Armor',
     wantedLabel: 'Wanted',
     evadingLabel: 'Evading',
     speedUnit: 'km/h',
     onFoot: 'On Foot',
     crouching: 'Crouching',
     reloading: 'Reloading...',
-    enterCarPrompt: 'Press E to Enter Car',
-    exitCarPrompt: 'Press E to Exit Car',
+    enterCarPrompt: 'Press E to Board / Enter',
+    exitCarPrompt: 'Press E to Exit Vehicle',
     cafePrompt: 'Press F: Coffee & Manoushe ($15)',
     garagePrompt: 'Press F: Open Beirut Garage',
     weaponShopPrompt: 'Press F: Buy Weapons & Ammo',
     gasPrompt: 'Press F: Repair & Refuel Vehicle ($25)',
-    policeStationPrompt: 'Press F: Beirut Police HQ Reception',
+    policeStationPrompt: 'Press F: Police HQ Reception',
+    casinoPrompt: 'Press F: Enter Grand Casino Tables',
+    hospitalPrompt: 'Press F: Hospital ER Treatment ($20)',
+    storePrompt: 'Press F: Enter Supermarket (Buy / Steal)',
+    courthousePrompt: 'Press F: Enter Mountain Courthouse Hall',
+    intelPrompt: 'Press F: Inspect Intelligence Facility',
+    dockPrompt: 'Press E to Board Boat from Pier',
     missionPrompt: 'Press F: Start Mission',
     missionsTitle: 'Missions & Collectibles',
     garageTitle: 'Beirut Garage',
     weaponShopTitle: 'Beirut Armory',
+    storeTitle: 'Supermarket & Bag',
+    storeSubtitle: 'Purchase supplies & armor, or steal goods (stealing triggers police pursuit!)',
+    buyItemBtn: 'Buy',
+    stealItemBtn: 'Steal!',
+    useItemBtn: 'Use',
+    inBagLabel: 'In Bag',
+    repeatableTag: 'Repeatable',
+    bagBtnLabel: 'Store',
+    fireMissileBtn: 'Missile',
+    fireCannonBtn: 'Cannon',
+    casinoTitle: 'Grand Beirut Casino',
+    casinoSubtitle: 'Play fictional casino wheel & 21 card draws using in-game cash only',
+    casinoSpinBtn: 'Spin Roulette',
+    casinoBlackjackBtn: 'Draw 21 Hand',
+    casinoBetLabel: 'Wager',
     controlsTitle: 'Controls & Save',
     startMission: 'Start Mission',
+    replayMission: 'Replay Mission',
     abortMission: 'Abort Mission',
     completedTag: 'Completed',
     activeTag: 'Active',
@@ -407,10 +650,10 @@ export const I18N: Record<Language, Translations> = {
     pause: 'Menu',
     touchModeOn: 'Touch Controls: ON',
     touchModeOff: 'Touch Controls: Auto',
-    bustedTitle: 'Busted & Hospitalized',
+    bustedTitle: 'Hospitalized at Beirut ER',
     bustedDesc:
-      'Patched up at Beirut Clinic (-$75 fee). Your weapons, ammo, vehicles, and mission progress are saved.',
-    respawnBtn: 'Respawn in Hamra',
+      'Treated and discharged at Beirut Medical Center (-$75 fee). Your gear, vehicles, and mission progress are saved.',
+    respawnBtn: 'Exit Hospital ER',
     timeOfDayLabels: {
       sunrise: 'Sunrise',
       day: 'Day',
@@ -425,6 +668,18 @@ export const I18N: Record<Language, Translations> = {
       mountain: 'Mountain Road Overlook',
       marina: 'Beirut Marina',
       verdun: 'Verdun & Badaro',
+      bridge: 'Grand Bay Bridge',
+      jounieh: 'New Jounieh Bay',
+      casino: 'Grand Casino Plaza',
+      airport: 'Beirut International Airport',
+      beach: 'Ramlet al-Bayda Beach',
+      prison: 'Central Prison Complex',
+      military_base: 'Military Airbase & Fort',
+      hospital: 'Beirut Medical Center',
+      courthouse: 'Mountain Courthouse',
+      mountain_homes: 'Mountain Ridge Villas',
+      harbor: 'Beirut Harbor & Bay',
+      intel_hq: 'Intelligence Directorate',
     },
     gangs: {
       marina_syndicate: 'Red Harbor Syndicate',
@@ -460,6 +715,18 @@ export const I18N: Record<Language, Translations> = {
         name: 'Mountain 4x4 SUV',
         desc: 'Heavy-duty chassis & high torque for steep switchbacks.',
       },
+      sport_bike: {
+        name: 'Superbike R1',
+        desc: 'High-revving street motorcycle with sharp leaning cornering.',
+      },
+      cruiser_moto: {
+        name: 'Beirut Coast Cruiser',
+        desc: 'Classic heavy cruiser bike built for beachfront rides.',
+      },
+      police_moto: {
+        name: 'Police Interceptor Bike',
+        desc: 'Agile law-enforcement motorcycle with dual emergency strobes.',
+      },
       police_cruiser: {
         name: 'Police Interceptor',
         desc: 'Fast patrol unit equipped with dual emergency sirens.',
@@ -468,9 +735,41 @@ export const I18N: Record<Language, Translations> = {
         name: 'Tactical Response SUV',
         desc: 'Armored 5-star special response unit built for heavy pursuit.',
       },
+      military_jeep: {
+        name: 'Military Humvee 4x4',
+        desc: 'Rugged olive-camo tactical truck built for base patrols and off-road climbs.',
+      },
+      military_apc: {
+        name: 'Armored Military APC',
+        desc: 'Heavy-plated 6-ton military carrier with roof cupola and extreme armor.',
+      },
       helicopter: {
         name: 'Cedar Sky Helicopter',
         desc: 'Agile rotorcraft for vertical takeoff and aerial Beirut traversal.',
+      },
+      ambulance: {
+        name: 'Beirut Emergency Ambulance',
+        desc: 'High-visibility medical response van with roof lightbar.',
+      },
+      speedboat: {
+        name: 'Beirut Bay Speedboat',
+        desc: 'Twin-outboard V-hull boat built for fast coastal runs.',
+      },
+      yacht_ship: {
+        name: 'Mediterranean Yacht Cruiser',
+        desc: 'Multi-deck leisure ship with upper bridge and sun deck.',
+      },
+      cargo_boat: {
+        name: 'Harbor Freight Ship',
+        desc: 'Heavy coastal vessel built to haul cargo across the bay.',
+      },
+      fighter_jet: {
+        name: 'Supersonic Fighter Jet',
+        desc: 'Military delta-wing jet armed with live air-to-ground missiles.',
+      },
+      tank: {
+        name: 'Heavy Battle Tank',
+        desc: 'Tracked armored tank with rotating turret and explosive cannon.',
       },
     },
     weapons: {
@@ -495,6 +794,28 @@ export const I18N: Record<Language, Translations> = {
         desc: 'Rapid-fire 30-round rifle built for 5-star pursuits.',
       },
     },
+    storeItems: {
+      manoushe: {
+        name: 'Fresh Manoushe & Juice',
+        desc: 'Restores +35 Health and +50 Stamina anytime.',
+      },
+      energy_drink: {
+        name: 'Beirut Energy Drink',
+        desc: 'Restores +100% Stamina and +15 Health.',
+      },
+      medkit: {
+        name: 'Emergency Medkit',
+        desc: 'Heals +85 Health immediately in combat.',
+      },
+      kevlar_vest: {
+        name: 'Kevlar Body Armor',
+        desc: 'Grants +100 Armor that absorbs damage before health.',
+      },
+      luxury_watch: {
+        name: 'Designer Watch (Valuable)',
+        desc: 'High-value retail goods stocked in Beirut shops.',
+      },
+    },
     missionCategories: {
       story: 'Story',
       delivery: 'Delivery',
@@ -504,6 +825,10 @@ export const I18N: Record<Language, Translations> = {
       chase: 'Chase',
       collect: 'Collect',
       gang: 'Gangs',
+      theft: 'Theft',
+      survival: 'Survival',
+      special: 'Special',
+      side: 'Side',
     },
     missions: {
       hamra_express: {
@@ -566,19 +891,109 @@ export const I18N: Record<Language, Translations> = {
         brief:
           'High-stakes finale: grab the Marina stash and outrun the entire force up to the Mountain Overlook.',
       },
+      bridge_jounieh_run: {
+        title: 'Grand Bridge to Jounieh Sprint',
+        brief:
+          'Race across the cable-stayed bay bridge from Beirut Marina into New Jounieh and the Grand Casino.',
+      },
+      casino_vip_escape: {
+        title: 'Grand Casino VIP Heist',
+        brief:
+          'Grab the VIP briefcase inside the Grand Casino hall and break back across the bridge under police chase.',
+      },
+      airport_skyline_op: {
+        title: 'Beirut Airport Tarmac Operation',
+        brief:
+          'Recover the air-freight briefcase on Beirut International Airport runway and fly or speed to Jounieh.',
+      },
+      beach_moto_rush: {
+        title: 'Beachfront Motorcycle Rush',
+        brief:
+          'Tear along Ramlet al-Bayda beach promenade and the Corniche on two wheels or a fast coupe.',
+      },
+      prison_perimeter_break: {
+        title: 'Central Prison Dossier Run',
+        brief:
+          'Slip into the expanded Central Prison courtyard, seize the dossier, and outrun the guard response.',
+      },
+      military_jet_intel: {
+        title: 'Military Airbase Fighter Intel',
+        brief:
+          'Infiltrate the fighter jet hangars at the Military Base, grab the flight data, and escape across the causeway.',
+      },
+      hospital_emergency_run: {
+        title: 'Beirut Hospital Emergency Dispatch',
+        brief:
+          'Pick up an urgent patient in Hamra and speed back to Beirut Medical Center ER bay (Repeatable).',
+      },
+      supermarket_supply_run: {
+        title: 'Supermarket Supply Circuit',
+        brief:
+          'Deliver fresh stock between Hamra Hypermarket, Downtown Market, and Jounieh Supermarket.',
+      },
+      store_heist_escape: {
+        title: 'Hamra Store Robbery & Getaway',
+        brief:
+          'Loot the supermarket cash register and outrun responding police cruisers to Verdun.',
+      },
+      courthouse_evidence_op: {
+        title: 'Mountain Courthouse Evidence Op',
+        brief:
+          'Slip into the Mountain Courthouse hall, grab the sealed files, and deliver them to Intelligence HQ.',
+      },
+      mountain_villas_patrol: {
+        title: 'Mountain Villas Scenic Run',
+        brief:
+          'Drive the connected mountain spur roads past all four hillside Lebanese villas.',
+      },
+      harbor_smuggler_chase: {
+        title: 'Harbor Boat Intercept',
+        brief:
+          'Launch a speedboat from Beirut Harbor pier and intercept sea cargo off Jounieh Bay.',
+      },
+      bay_yacht_delivery: {
+        title: 'Coastal Yacht & Ship Cruise',
+        brief:
+          'Sail a yacht or ship from Beirut Marina to Jounieh Pier and along Ramlet al-Bayda coast.',
+      },
+      fighter_jet_airstrike: {
+        title: 'Fighter Jet Missile Sortie',
+        brief:
+          'Take off in a Fighter Jet from the Military Runway, fire missiles offshore, and land at Beirut Airport.',
+      },
+      sky_recon_patrol: {
+        title: 'Supersonic Sky Recon Patrol',
+        brief:
+          'Fly a repeatable high-speed jet patrol across Corniche, Jounieh Bay, and back to Airbase.',
+      },
+      tank_armor_assault: {
+        title: '5-Star Battle Tank Breakthrough',
+        brief:
+          'Drive the Heavy Tank across the causeway, smash 5-star armor units, and reach Intelligence HQ.',
+      },
+      intel_hq_breach: {
+        title: 'Intelligence Directorate Breach',
+        brief:
+          'Extract the encrypted drive from Strategic Intelligence HQ and upload it at the Jounieh facility.',
+      },
+      intel_outpost_survival: {
+        title: '60s Survival vs 5-Star Tanks',
+        brief:
+          'Hold out for 60 seconds around the Intelligence Facility against 5-star police and hostile tanks!',
+      },
     },
     controlsList: [
-      { key: 'W A S D / Arrows', action: 'Walk, Drive, or Steer Helicopter' },
-      { key: 'Space / C (or Ctrl)', action: 'Jump / Handbrake / Helicopter Ascend & Descend' },
-      { key: 'Shift', action: 'Sprint / Vehicle & Helicopter Boost' },
+      { key: 'W A S D / Arrows', action: 'Walk, Drive, Sail Boat, or Fly Heli/Jet' },
+      { key: 'Space / C (or Ctrl)', action: 'Jump / Handbrake / Ascend & Descend' },
+      { key: 'Shift', action: 'Sprint / Boost / Jet Afterburner' },
       { key: 'M', action: 'Open Full Beirut City Map & Pin Destination' },
       { key: 'C', action: 'Crouch (On Foot)' },
       { key: 'Right Click / V', action: 'Aim Weapon' },
-      { key: 'Left Click / Ctrl', action: 'Fire Weapon' },
+      { key: 'Left Click / Ctrl / Space', action: 'Fire Weapon / Jet Missiles / Tank Cannon' },
       { key: 'R', action: 'Reload Weapon' },
       { key: '1 - 5', action: 'Switch Stored Weapon' },
-      { key: 'E', action: 'Enter or Exit Vehicle / Helicopter' },
-      { key: 'F', action: 'Enter Armory, Police HQ, Garage, Fuel' },
+      { key: 'E', action: 'Board / Exit Cars, Boats, Helis, Jets & Tanks' },
+      { key: 'F', action: 'Enter Hospital, Supermarkets, Courthouse, Intel, Shops' },
       { key: 'T', action: 'Cycle Time (Sunrise / Day / Sunset / Night)' },
     ],
     webglLostMsg: 'Graphics context restored — resuming game.',

@@ -192,10 +192,10 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
     return (
       <div
         dir="ltr"
-        className="fixed inset-x-0 bottom-0 z-20 flex items-end justify-between px-4 pb-5 pointer-events-none select-none"
+        className="fixed inset-x-0 bottom-0 z-20 flex items-end justify-between pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1.25rem,env(safe-area-inset-bottom))] pointer-events-none select-none [@media(max-height:500px)]:pb-2"
       >
         {/* Left Cluster: Cyclic Pitch (Fwd/Back) & Tail Rotor Yaw (Left/Right) */}
-        <div className="pointer-events-auto flex flex-col items-center gap-1.5 touch-none">
+        <div className="pointer-events-auto flex flex-col items-center gap-1.5 touch-none [@media(max-height:500px)]:scale-[0.82] [@media(max-height:500px)]:origin-bottom-left">
           <button
             type="button"
             onPointerDown={(e) => {
@@ -276,7 +276,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
         </div>
 
         {/* Right Cluster: Boost, Exit, Descend, Ascend */}
-        <div className="pointer-events-auto flex flex-col items-end gap-2.5 touch-none">
+        <div className="pointer-events-auto flex flex-col items-end gap-2.5 touch-none [@media(max-height:500px)]:scale-[0.82] [@media(max-height:500px)]:origin-bottom-right">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -348,15 +348,190 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
     );
   }
 
-  // ==================== DEDICATED VEHICLE DRIVING CONTROLS ====================
-  if (controlMode === 'car') {
+  // ==================== DEDICATED FIGHTER JET FLIGHT CONTROLS ====================
+  if (controlMode === 'jet') {
     return (
       <div
         dir="ltr"
-        className="fixed inset-x-0 bottom-0 z-20 flex items-end justify-between px-4 pb-5 pointer-events-none select-none"
+        className="fixed inset-x-0 bottom-0 z-20 flex items-end justify-between pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1.25rem,env(safe-area-inset-bottom))] pointer-events-none select-none [@media(max-height:500px)]:pb-2"
+      >
+        {/* Left Cluster: Jet Yaw/Roll & Throttle/Brake */}
+        <div className="pointer-events-auto flex flex-col items-center gap-1.5 touch-none [@media(max-height:500px)]:scale-[0.82] [@media(max-height:500px)]:origin-bottom-left">
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              e.currentTarget.setPointerCapture(e.pointerId);
+              holdGas(true);
+            }}
+            onPointerUp={() => holdGas(false)}
+            onPointerCancel={() => holdGas(false)}
+            aria-label="Jet Throttle"
+            className={`w-14 h-13 rounded-2xl border-2 flex items-center justify-center shadow-lg transition-colors ${
+              gasUi
+                ? 'bg-sky-400 text-slate-950 border-sky-100'
+                : 'bg-slate-950/80 text-white border-white/25'
+            }`}
+          >
+            <ArrowUp className="w-6 h-6" />
+          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                e.currentTarget.setPointerCapture(e.pointerId);
+                setHeliYaw(1);
+              }}
+              onPointerUp={() => setHeliYaw(0)}
+              onPointerCancel={() => setHeliYaw(0)}
+              aria-label="Jet Left"
+              className={`w-14 h-14 rounded-2xl border-2 flex items-center justify-center shadow-lg transition-colors ${
+                heliYawUi > 0.3
+                  ? 'bg-sky-400 text-slate-950 border-sky-100'
+                  : 'bg-slate-950/80 text-white border-white/25'
+              }`}
+            >
+              <ChevronLeft className="w-7 h-7" />
+            </button>
+
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                e.currentTarget.setPointerCapture(e.pointerId);
+                holdReverse(true);
+              }}
+              onPointerUp={() => holdReverse(false)}
+              onPointerCancel={() => holdReverse(false)}
+              aria-label="Jet Slow"
+              className={`w-14 h-14 rounded-2xl border-2 flex items-center justify-center shadow-lg transition-colors ${
+                reverseUi
+                  ? 'bg-amber-400 text-slate-950 border-amber-100'
+                  : 'bg-slate-950/80 text-white border-white/25'
+              }`}
+            >
+              <ArrowDown className="w-6 h-6" />
+            </button>
+
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                e.currentTarget.setPointerCapture(e.pointerId);
+                setHeliYaw(-1);
+              }}
+              onPointerUp={() => setHeliYaw(0)}
+              onPointerCancel={() => setHeliYaw(0)}
+              aria-label="Jet Right"
+              className={`w-14 h-14 rounded-2xl border-2 flex items-center justify-center shadow-lg transition-colors ${
+                heliYawUi < -0.3
+                  ? 'bg-sky-400 text-slate-950 border-sky-100'
+                  : 'bg-slate-950/80 text-white border-white/25'
+              }`}
+            >
+              <ChevronRight className="w-7 h-7" />
+            </button>
+          </div>
+        </div>
+
+        {/* Right Cluster: Afterburner, Exit, Missile Fire, Descend, Ascend */}
+        <div className="pointer-events-auto flex flex-col items-end gap-2.5 touch-none [@media(max-height:500px)]:scale-[0.82] [@media(max-height:500px)]:origin-bottom-right">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                e.currentTarget.setPointerCapture(e.pointerId);
+                holdSprint(true);
+              }}
+              onPointerUp={() => holdSprint(false)}
+              onPointerCancel={() => holdSprint(false)}
+              className="h-11 px-3 rounded-xl bg-sky-500/85 text-slate-950 font-extrabold text-xs border border-sky-200 active:scale-95 transition-transform"
+            >
+              {lang === 'ar' ? 'تيربو' : 'Turbo'}
+            </button>
+
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                inputRef.current.enterCarJustPressed = true;
+              }}
+              className="h-11 px-3.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs border border-amber-200 shadow-md active:scale-95 transition-transform"
+            >
+              {lang === 'ar' ? 'قفز' : 'Eject'}
+            </button>
+          </div>
+
+          <div className="flex items-end gap-2">
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                e.currentTarget.setPointerCapture(e.pointerId);
+                holdFire(true);
+              }}
+              onPointerUp={() => holdFire(false)}
+              onPointerCancel={() => holdFire(false)}
+              className="w-16 h-16 rounded-full bg-rose-600/95 text-white font-extrabold text-xs border-2 border-rose-200 shadow-lg active:scale-95 active:bg-rose-500 transition-transform"
+            >
+              {lang === 'ar' ? 'صاروخ' : 'Missile'}
+            </button>
+
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                e.currentTarget.setPointerCapture(e.pointerId);
+                holdHeliDown(true);
+              }}
+              onPointerUp={() => holdHeliDown(false)}
+              onPointerCancel={() => holdHeliDown(false)}
+              className={`w-15 h-16 rounded-2xl font-extrabold text-xs border-2 flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                heliDownUi
+                  ? 'bg-amber-500 text-slate-950 border-amber-200'
+                  : 'bg-slate-900/90 text-amber-200 border-amber-400/50'
+              }`}
+            >
+              <ArrowDown className="w-5 h-5" />
+              <span>{lang === 'ar' ? 'هبوط' : 'Down'}</span>
+            </button>
+
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                e.currentTarget.setPointerCapture(e.pointerId);
+                holdHeliUp(true);
+              }}
+              onPointerUp={() => holdHeliUp(false)}
+              onPointerCancel={() => holdHeliUp(false)}
+              className={`w-16 h-20 rounded-2xl font-extrabold text-xs border-2 flex flex-col items-center justify-center gap-0.5 shadow-lg transition-colors ${
+                heliUpUi
+                  ? 'bg-emerald-400 text-slate-950 border-emerald-100'
+                  : 'bg-emerald-700/90 text-white border-emerald-300/60'
+              }`}
+            >
+              <ArrowUp className="w-5 h-5" />
+              <span>{lang === 'ar' ? 'إقلاع' : 'Climb'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ==================== DEDICATED VEHICLE, BOAT & TANK DRIVING CONTROLS ====================
+  if (controlMode === 'car' || controlMode === 'boat' || controlMode === 'tank') {
+    return (
+      <div
+        dir="ltr"
+        className="fixed inset-x-0 bottom-0 z-20 flex items-end justify-between pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1.25rem,env(safe-area-inset-bottom))] pointer-events-none select-none [@media(max-height:500px)]:pb-2"
       >
         {/* Left Cluster: Dedicated Steering Wheel + Left / Right Steering Paddles */}
-        <div className="pointer-events-auto flex flex-col items-center gap-2 touch-none">
+        <div className="pointer-events-auto flex flex-col items-center gap-2 touch-none [@media(max-height:500px)]:scale-[0.82] [@media(max-height:500px)]:origin-bottom-left">
           {/* Draggable Steering Wheel Indicator */}
           <div
             onPointerDown={handleWheelDown}
@@ -440,9 +615,25 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
           </div>
         </div>
 
-        {/* Right Cluster: Exit Car + Horn + Boost + Reverse / Brake / Gas Pedals */}
-        <div className="pointer-events-auto flex flex-col items-end gap-2.5 touch-none">
+        {/* Right Cluster: Exit + Horn + Boost + Tank Cannon + Reverse / Brake / Gas Pedals */}
+        <div className="pointer-events-auto flex flex-col items-end gap-2.5 touch-none [@media(max-height:500px)]:scale-[0.82] [@media(max-height:500px)]:origin-bottom-right">
           <div className="flex items-center gap-2">
+            {controlMode === 'tank' && (
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  holdFire(true);
+                }}
+                onPointerUp={() => holdFire(false)}
+                onPointerCancel={() => holdFire(false)}
+                className="h-11 px-3.5 rounded-xl bg-rose-600 text-white font-extrabold text-xs border border-rose-200 shadow-md active:scale-95 transition-transform"
+              >
+                {lang === 'ar' ? 'قذيفة' : 'Cannon'}
+              </button>
+            )}
+
             <button
               type="button"
               onPointerDown={(e) => {
@@ -515,7 +706,13 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
                   : 'bg-rose-950/90 text-rose-200 border-rose-400/50'
               }`}
             >
-              {lang === 'ar' ? 'فرامل' : 'Brake'}
+              {controlMode === 'boat'
+                ? lang === 'ar'
+                  ? 'توقف'
+                  : 'Stop'
+                : lang === 'ar'
+                  ? 'فرامل'
+                  : 'Brake'}
             </button>
 
             <button
@@ -533,7 +730,13 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
                   : 'bg-emerald-700/90 text-white border-emerald-300/60'
               }`}
             >
-              {lang === 'ar' ? 'بنزين' : 'Gas'}
+              {controlMode === 'boat'
+                ? lang === 'ar'
+                  ? 'إبحار'
+                  : 'Sail'
+                : lang === 'ar'
+                  ? 'بنزين'
+                  : 'Gas'}
             </button>
           </div>
         </div>
@@ -545,7 +748,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   return (
     <div
       dir="ltr"
-      className="fixed inset-x-0 bottom-0 z-20 flex items-end justify-between px-4 pb-5 pointer-events-none select-none"
+      className="fixed inset-x-0 bottom-0 z-20 flex items-end justify-between pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1.25rem,env(safe-area-inset-bottom))] pointer-events-none select-none [@media(max-height:500px)]:pb-2"
     >
       {/* Left Virtual Analog Joystick (On Foot Only) */}
       <div
@@ -553,7 +756,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
         onPointerMove={handleJoyMove}
         onPointerUp={handleJoyUp}
         onPointerCancel={handleJoyUp}
-        className="pointer-events-auto relative w-32 h-32 rounded-full bg-slate-950/65 border-2 border-amber-400/50 flex items-center justify-center touch-none"
+        className="pointer-events-auto relative w-32 h-32 rounded-full bg-slate-950/65 border-2 border-amber-400/50 flex items-center justify-center touch-none [@media(max-height:500px)]:scale-[0.82] [@media(max-height:500px)]:origin-bottom-left"
       >
         <div className="w-12 h-12 rounded-full border border-white/15 pointer-events-none" />
         <div
@@ -563,7 +766,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
       </div>
 
       {/* Right Ergonomic On-Foot Thumb Cluster */}
-      <div className="pointer-events-auto flex flex-col items-end gap-2.5 touch-none">
+      <div className="pointer-events-auto flex flex-col items-end gap-2.5 touch-none [@media(max-height:500px)]:scale-[0.82] [@media(max-height:500px)]:origin-bottom-right">
         {/* Contextual Row: Enter Car / Interact / Weapon Cycle */}
         <div className="flex items-center gap-2">
           {nearVehicle && (

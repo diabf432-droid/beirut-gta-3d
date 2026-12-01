@@ -25,6 +25,8 @@ const INITIAL_HUD: HudSnapshot = {
   cash: 600,
   health: 100,
   maxHealth: 100,
+  armor: 0,
+  maxArmor: 100,
   stamina: 100,
   crouching: false,
   aiming: false,
@@ -36,6 +38,13 @@ const INITIAL_HUD: HudSnapshot = {
     shotgun: { owned: false, ammoInMag: 0, ammoReserve: 0 },
     smg: { owned: false, ammoInMag: 0, ammoReserve: 0 },
     rifle: { owned: false, ammoInMag: 0, ammoReserve: 0 },
+  },
+  inventory: {
+    manoushe: 1,
+    energy_drink: 0,
+    medkit: 0,
+    kevlar_vest: 0,
+    luxury_watch: 0,
   },
   wantedLevel: 0,
   wantedEvading: false,
@@ -110,6 +119,8 @@ export default function App() {
   const [lang, setLang] = useState<Language>('ar');
   const [garageOpen, setGarageOpen] = useState(false);
   const [armoryOpen, setArmoryOpen] = useState(false);
+  const [casinoOpen, setCasinoOpen] = useState(false);
+  const [storeOpen, setStoreOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
   const [forceTouchControls, setForceTouchControls] = useState<boolean | null>(
@@ -147,18 +158,38 @@ export default function App() {
 
     const onOpenGarage = () => {
       setArmoryOpen(false);
+      setCasinoOpen(false);
+      setStoreOpen(false);
       setGarageOpen(true);
     };
     const onOpenArmory = () => {
       setGarageOpen(false);
+      setCasinoOpen(false);
+      setStoreOpen(false);
       setArmoryOpen(true);
+    };
+    const onOpenCasino = () => {
+      setGarageOpen(false);
+      setArmoryOpen(false);
+      setStoreOpen(false);
+      setCasinoOpen(true);
+    };
+    const onOpenStore = () => {
+      setGarageOpen(false);
+      setArmoryOpen(false);
+      setCasinoOpen(false);
+      setStoreOpen(true);
     };
     window.addEventListener('beirut-open-garage', onOpenGarage);
     window.addEventListener('beirut-open-armory', onOpenArmory);
+    window.addEventListener('beirut-open-casino', onOpenCasino);
+    window.addEventListener('beirut-open-store', onOpenStore);
 
     return () => {
       window.removeEventListener('beirut-open-garage', onOpenGarage);
       window.removeEventListener('beirut-open-armory', onOpenArmory);
+      window.removeEventListener('beirut-open-casino', onOpenCasino);
+      window.removeEventListener('beirut-open-store', onOpenStore);
       engine.dispose();
       engineRef.current = null;
     };
@@ -217,6 +248,8 @@ export default function App() {
         setMapOpen(false);
         setGarageOpen(false);
         setArmoryOpen(false);
+        setCasinoOpen(false);
+        setStoreOpen(false);
         const nextPhase = phase === 'paused' ? 'playing' : 'paused';
         engineRef.current?.setPhase(nextPhase);
         return;
@@ -228,6 +261,8 @@ export default function App() {
         e.preventDefault();
         setGarageOpen(false);
         setArmoryOpen(false);
+        setCasinoOpen(false);
+        setStoreOpen(false);
         setMapOpen((prev) => !prev);
         return;
       }
@@ -254,14 +289,14 @@ export default function App() {
           inp.sprint = true;
           break;
         case 'KeyC':
-          if (mode === 'heli') {
+          if (mode === 'heli' || mode === 'jet') {
             inp.heliDownHeld = true;
           } else if (!e.repeat) {
             inp.crouch = !inp.crouch;
           }
           break;
         case 'KeyZ':
-          if (mode === 'heli') {
+          if (mode === 'heli' || mode === 'jet') {
             inp.heliDownHeld = true;
           }
           break;
@@ -299,8 +334,10 @@ export default function App() {
           break;
         case 'Space':
           e.preventDefault();
-          if (mode === 'heli') {
+          if (mode === 'heli' || mode === 'jet') {
             inp.heliUpHeld = true;
+          } else if (mode === 'tank') {
+            inp.fireHeld = true;
           } else if (!e.repeat) {
             inp.jumpJustPressed = true;
           }
@@ -342,6 +379,9 @@ export default function App() {
           break;
         case 'Space':
           inp.heliUpHeld = false;
+          if (hudRef.current.controlMode === 'tank') {
+            inp.fireHeld = false;
+          }
           break;
         case 'KeyC':
         case 'KeyZ':
@@ -365,7 +405,7 @@ export default function App() {
     };
   }, []);
 
-  // Mouse & Touch Orbit Camera + Mouse Aim/Shoot on Canvas Container
+  // Mouse & Touch Orbit Camera + Pinch-to-Zoom + Mouse Aim/Shoot on Canvas Container
   const dragPointerId = useRef<number | null>(null);
   const pointerDownPos = useRef<{ x: number; y: number; button: number }>({
     x: 0,
@@ -375,9 +415,21 @@ export default function App() {
   const pointerMoved = useRef(false);
   const lastPointer = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const rightAimActive = useRef(false);
+  const activeTouches = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const lastPinchDist = useRef<number | null>(null);
 
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (hud.phase !== 'playing') return;
+
+    if (e.pointerType === 'touch') {
+      activeTouches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activeTouches.current.size === 2) {
+        const pts = Array.from(activeTouches.current.values());
+        lastPinchDist.current = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        dragPointerId.current = null;
+        return;
+      }
+    }
 
     // Right mouse button holds Aim
     if (e.button === 2) {
@@ -405,6 +457,20 @@ export default function App() {
   };
 
   const handleCanvasPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch' && activeTouches.current.has(e.pointerId)) {
+      activeTouches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activeTouches.current.size >= 2) {
+        const pts = Array.from(activeTouches.current.values());
+        const curDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (lastPinchDist.current !== null) {
+          const delta = lastPinchDist.current - curDist;
+          engineRef.current?.zoomCamera(delta * 0.025);
+        }
+        lastPinchDist.current = curDist;
+        return;
+      }
+    }
+
     if (dragPointerId.current !== e.pointerId) return;
     const dx = e.clientX - lastPointer.current.x;
     const dy = e.clientY - lastPointer.current.y;
@@ -424,16 +490,23 @@ export default function App() {
   };
 
   const handleCanvasPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') {
+      activeTouches.current.delete(e.pointerId);
+      if (activeTouches.current.size < 2) {
+        lastPinchDist.current = null;
+      }
+    }
+
     if (e.button === 2 && rightAimActive.current) {
       rightAimActive.current = false;
       inputRef.current.aim = false;
     }
 
     if (e.button === 0) {
-      // Quick click on canvas while on foot fires a shot/punch
+      // Quick click on canvas fires weapon on foot or missiles/cannon in Jet & Tank
       if (
         hud.phase === 'playing' &&
-        !hud.inVehicle &&
+        (!hud.inVehicle || hud.controlMode === 'jet' || hud.controlMode === 'tank') &&
         e.pointerType === 'mouse' &&
         !pointerMoved.current &&
         !inputRef.current.fireHeld
@@ -491,11 +564,29 @@ export default function App() {
             showTouchControls={showTouchControls}
             garageOpen={garageOpen}
             armoryOpen={armoryOpen}
+            casinoOpen={casinoOpen}
+            storeOpen={storeOpen}
             onSetGarageOpen={setGarageOpen}
             onSetArmoryOpen={setArmoryOpen}
+            onSetCasinoOpen={setCasinoOpen}
+            onSetStoreOpen={setStoreOpen}
+            onBuyStoreItem={(id) => engineRef.current?.buyStoreItem(id) ?? false}
+            onStealStoreItem={(id) => engineRef.current?.stealStoreItem(id) ?? false}
+            onUseStoreItem={(id) => engineRef.current?.useInventoryItem(id) ?? false}
+            onPlayCasino={(mode, bet) =>
+              engineRef.current?.playCasinoGame(mode, bet) ?? {
+                ok: false,
+                won: false,
+                delta: 0,
+                summaryAr: '',
+                summaryEn: '',
+              }
+            }
             onOpenMap={() => {
               setGarageOpen(false);
               setArmoryOpen(false);
+              setCasinoOpen(false);
+              setStoreOpen(false);
               setMapOpen(true);
             }}
             onRepairVehicle={() =>
@@ -513,6 +604,8 @@ export default function App() {
               setMapOpen(false);
               setGarageOpen(false);
               setArmoryOpen(false);
+              setCasinoOpen(false);
+              setStoreOpen(false);
               engineRef.current?.setPhase(
                 hud.phase === 'paused' ? 'playing' : 'paused',
               );
@@ -521,17 +614,23 @@ export default function App() {
               setMapOpen(false);
               setGarageOpen(false);
               setArmoryOpen(false);
+              setCasinoOpen(false);
+              setStoreOpen(false);
               engineRef.current?.restartGame();
             }}
             onResetSave={() => {
               setMapOpen(false);
               setGarageOpen(false);
               setArmoryOpen(false);
+              setCasinoOpen(false);
+              setStoreOpen(false);
               engineRef.current?.resetSaveProgress();
             }}
             onRespawnFromBusted={() => engineRef.current?.respawnFromBusted()}
             onStartMission={(id: MissionId) => {
               setMapOpen(false);
+              setCasinoOpen(false);
+              setStoreOpen(false);
               engineRef.current?.startMission(id);
             }}
             onAbortMission={() => engineRef.current?.abortMission()}
@@ -563,7 +662,9 @@ export default function App() {
             showTouchControls &&
             !mapOpen &&
             !garageOpen &&
-            !armoryOpen && (
+            !armoryOpen &&
+            !casinoOpen &&
+            !storeOpen && (
               <TouchControls
                 inputRef={inputRef}
                 controlMode={hud.controlMode}

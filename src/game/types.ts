@@ -4,7 +4,7 @@ export type GamePhase = 'title' | 'playing' | 'paused' | 'busted';
 
 export type TimeOfDay = 'sunrise' | 'day' | 'sunset' | 'night';
 
-export type ControlMode = 'foot' | 'car' | 'heli';
+export type ControlMode = 'foot' | 'car' | 'heli' | 'jet' | 'boat' | 'tank';
 
 export type DistrictId =
   | 'hamra'
@@ -13,7 +13,19 @@ export type DistrictId =
   | 'residential'
   | 'mountain'
   | 'marina'
-  | 'verdun';
+  | 'verdun'
+  | 'bridge'
+  | 'jounieh'
+  | 'casino'
+  | 'airport'
+  | 'beach'
+  | 'prison'
+  | 'military_base'
+  | 'hospital'
+  | 'courthouse'
+  | 'mountain_homes'
+  | 'harbor'
+  | 'intel_hq';
 
 export type GangId = 'marina_syndicate' | 'corniche_wolves' | 'east_falcons';
 
@@ -25,9 +37,20 @@ export type VehicleType =
   | 'lamborghini_v12'
   | 'porsche_911'
   | 'mountain_suv'
+  | 'sport_bike'
+  | 'cruiser_moto'
+  | 'police_moto'
   | 'police_cruiser'
   | 'tactical_swat'
-  | 'helicopter';
+  | 'military_jeep'
+  | 'military_apc'
+  | 'helicopter'
+  | 'ambulance'
+  | 'speedboat'
+  | 'yacht_ship'
+  | 'cargo_boat'
+  | 'fighter_jet'
+  | 'tank';
 
 export interface VehicleSpec {
   type: VehicleType;
@@ -42,6 +65,11 @@ export interface VehicleSpec {
   width: number;
   maxHp: number;
   isHelicopter?: boolean;
+  isMotorcycle?: boolean;
+  isMilitary?: boolean;
+  isBoat?: boolean;
+  isJet?: boolean;
+  isTank?: boolean;
 }
 
 export type WeaponId = 'unarmed' | 'pistol' | 'shotgun' | 'smg' | 'rifle';
@@ -66,6 +94,24 @@ export interface WeaponInventoryItem {
   ammoReserve: number;
 }
 
+export type StoreItemId =
+  | 'manoushe'
+  | 'energy_drink'
+  | 'medkit'
+  | 'kevlar_vest'
+  | 'luxury_watch';
+
+export type StoreInventory = Record<StoreItemId, number>;
+
+export interface StoreItemSpec {
+  id: StoreItemId;
+  price: number;
+  heal: number;
+  stamina: number;
+  armor: number;
+  cashValue: number;
+}
+
 export type MissionId =
   | 'hamra_express'
   | 'corniche_sprint'
@@ -78,7 +124,25 @@ export type MissionId =
   | 'gang_achrafieh_raid'
   | 'supercar_grand_tour'
   | 'five_star_heat'
-  | 'beirut_finale';
+  | 'beirut_finale'
+  | 'bridge_jounieh_run'
+  | 'casino_vip_escape'
+  | 'airport_skyline_op'
+  | 'beach_moto_rush'
+  | 'prison_perimeter_break'
+  | 'military_jet_intel'
+  | 'hospital_emergency_run'
+  | 'supermarket_supply_run'
+  | 'store_heist_escape'
+  | 'courthouse_evidence_op'
+  | 'mountain_villas_patrol'
+  | 'harbor_smuggler_chase'
+  | 'bay_yacht_delivery'
+  | 'fighter_jet_airstrike'
+  | 'sky_recon_patrol'
+  | 'tank_armor_assault'
+  | 'intel_hq_breach'
+  | 'intel_outpost_survival';
 
 export type MissionCategory =
   | 'story'
@@ -88,7 +152,11 @@ export type MissionCategory =
   | 'robbery'
   | 'chase'
   | 'collect'
-  | 'gang';
+  | 'gang'
+  | 'theft'
+  | 'survival'
+  | 'special'
+  | 'side';
 
 export interface MissionCheckpoint {
   x: number;
@@ -113,6 +181,9 @@ export interface MissionDef {
   isRace?: boolean;
   spawnHostilesAtStep?: number;
   gangId?: GangId;
+  repeatable?: boolean;
+  requiredVehicle?: 'boat' | 'jet' | 'tank';
+  survivalWaveSeconds?: number;
 }
 
 export interface GangZoneDef {
@@ -135,7 +206,13 @@ export interface InteractSpot {
     | 'weapon_shop'
     | 'gas_station'
     | 'mission_board'
-    | 'police_station';
+    | 'police_station'
+    | 'casino'
+    | 'hospital'
+    | 'store'
+    | 'courthouse'
+    | 'intel'
+    | 'dock';
   x: number;
   z: number;
   radius: number;
@@ -158,6 +235,7 @@ export interface ColliderBox {
   minZ: number;
   maxZ: number;
   height: number;
+  minY?: number;
   kind: 'building' | 'wall' | 'prop';
 }
 
@@ -167,17 +245,29 @@ export interface MinimapEntity {
   kind:
     | 'car'
     | 'helicopter'
+    | 'boat'
+    | 'jet'
+    | 'tank'
     | 'police'
     | 'officer'
     | 'gang'
     | 'rival'
+    | 'criminal'
+    | 'military'
     | 'spot'
     | 'weapon_shop'
     | 'garage'
     | 'gas'
     | 'police_station'
     | 'mission_start'
-    | 'helipad';
+    | 'helipad'
+    | 'casino'
+    | 'airport'
+    | 'hospital'
+    | 'store'
+    | 'courthouse'
+    | 'intel'
+    | 'dock';
   heading?: number;
   color?: string;
 }
@@ -185,8 +275,10 @@ export interface MinimapEntity {
 export interface SaveData {
   version: number;
   cash: number;
+  armor: number;
   equippedWeapon: WeaponId;
   weapons: Record<WeaponId, WeaponInventoryItem>;
+  inventory: StoreInventory;
   unlockedVehicles: VehicleType[];
   selectedGarageVehicle: VehicleType;
   completedMissions: MissionId[];
@@ -201,12 +293,15 @@ export interface HudSnapshot {
   cash: number;
   health: number;
   maxHealth: number;
+  armor: number;
+  maxArmor: number;
   stamina: number;
   crouching: boolean;
   aiming: boolean;
   reloading: boolean;
   equippedWeapon: WeaponId;
   weapons: Record<WeaponId, WeaponInventoryItem>;
+  inventory: StoreInventory;
   wantedLevel: number;
   wantedEvading: boolean;
   wantedCooldown: number;
